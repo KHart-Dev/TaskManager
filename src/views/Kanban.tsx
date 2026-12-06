@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState, type DragEvent } from 'react';
 import type { AppData, Id, Task } from '../types';
 import { t, tf } from '../i18n';
 import {
@@ -27,22 +27,53 @@ const PRIORITY_LABEL_KEY = {
 
 export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) {
   const lang = data.settings.language;
-  const [dragTaskId, setDragTaskId] = useState<Id | null>(null);
+  const dragTaskId = useRef<Id | null>(null);
   const [dropTarget, setDropTarget] = useState<{ statusId: Id; beforeId: Id | null } | null>(null);
   const [newTitles, setNewTitles] = useState<Record<Id, string>>({});
   const [showStatusManager, setShowStatusManager] = useState(false);
   const [newStatusName, setNewStatusName] = useState('');
   const contextMenu = useTaskContextMenu(data, onSelectTask);
+  const childrenByParent = useMemo(() => {
+    const groups = new Map<Id, Task[]>();
+    for (const task of data.tasks) {
+      if (task.projectId !== projectId || !task.parentId) continue;
+      const siblings = groups.get(task.parentId) ?? [];
+      siblings.push(task);
+      groups.set(task.parentId, siblings);
+    }
+    for (const siblings of groups.values()) siblings.sort((a, b) => a.sortOrder - b.sortOrder);
+    return groups;
+  }, [data.tasks, projectId]);
 
   if (!projectId) {
     return <div className="view muted">{t(lang, 'selectProject')}</div>;
   }
   const statuses = projectStatuses(data, projectId);
+  const doneStatus = statuses.find((status) => status.isDone);
+  const openStatus = statuses.find((status) => !status.isDone);
+  const doneIds = new Set(statuses.filter((status) => status.isDone).map((status) => status.id));
 
-  const handleDrop = (statusId: Id, beforeId: Id | null) => {
-    if (dragTaskId) moveTask(dragTaskId, statusId, beforeId);
-    setDragTaskId(null);
+  const finishDrag = () => {
+    dragTaskId.current = null;
     setDropTarget(null);
+  };
+
+  const allowDrop = (event: DragEvent, statusId: Id, beforeId: Id | null) => {
+    if (!dragTaskId.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'move';
+    setDropTarget((previous) => previous?.statusId === statusId && previous.beforeId === beforeId
+      ? previous : { statusId, beforeId });
+  };
+
+  const handleDrop = (event: DragEvent, statusId: Id, beforeId: Id | null) => {
+    const id = dragTaskId.current;
+    if (!id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    finishDrag();
+    if (tasks.some((task) => task.id === id && task.projectId === projectId)) moveTask(id, statusId, beforeId);
   };
 
   return (
@@ -120,15 +151,9 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
           return (
             <section
               key={status.id}
-              className="kanban-column"
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDropTarget({ statusId: status.id, beforeId: null });
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                handleDrop(status.id, dropTarget?.beforeId ?? null);
-              }}
+              className={dropTarget?.statusId === status.id ? 'kanban-column drop-column' : 'kanban-column'}
+              onDragOver={(e) => allowDrop(e, status.id, null)}
+              onDrop={(e) => handleDrop(e, status.id, null)}
             >
               <header className="kanban-column-header">
                 <span className="color-dot" style={{ background: status.color }} />
@@ -138,7 +163,8 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
               </header>
               <div className="kanban-cards">
                 {columnTasks.map((task) => {
-                  const childCount = data.tasks.filter((x) => x.parentId === task.id).length;
+                  const children = childrenByParent.get(task.id) ?? [];
+                  const childCount = children.length;
                   const taskTags = data.tags.filter((tag) => task.tagIds.includes(tag.id));
                   return (
                     <article
@@ -148,24 +174,13 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                       }
                       draggable
                       onDragStart={(e) => {
-                        setDragTaskId(task.id);
+                        dragTaskId.current = task.id;
                         e.dataTransfer.effectAllowed = 'move';
                         e.dataTransfer.setData('text/plain', task.id);
                       }}
-                      onDragEnd={() => {
-                        setDragTaskId(null);
-                        setDropTarget(null);
-                      }}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setDropTarget({ statusId: status.id, beforeId: task.id });
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleDrop(status.id, task.id);
-                      }}
+                      onDragEnd={finishDrag}
+                      onDragOver={(e) => allowDrop(e, status.id, task.id)}
+                      onDrop={(e) => handleDrop(e, status.id, task.id)}
                       onClick={() => onSelectTask(task.id)}
                       onContextMenu={(e) => contextMenu.open(e, task)}
                     >
@@ -184,6 +199,23 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                         {childCount > 0 && <span className="muted">{tf(lang, 'childCount', { count: childCount })}</span>}
                         {task.progress > 0 && <span className="muted">{task.progress}%</span>}
                       </div>
+                      {childCount > 0 && (
+                        <ul className="kanban-checklist" onClick={(event) => event.stopPropagation()}>
+                          {children.map((child) => {
+                            const checked = doneIds.has(child.statusId);
+                            const next = checked ? openStatus : doneStatus;
+                            return (
+                              <li key={child.id}>
+                                <label className="checkbox-label" title={next ? undefined : t(lang, 'checklistNeedsStatus')}>
+                                  <input type="checkbox" checked={checked} disabled={!next}
+                                    onChange={() => { if (next) moveTask(child.id, next.id, null); }} />
+                                  <span>{child.title}</span>
+                                </label>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
                       {taskTags.length > 0 && (
                         <div className="tag-list">
                           {taskTags.map((tag) => (

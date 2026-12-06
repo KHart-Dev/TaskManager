@@ -7,6 +7,7 @@ import { t } from './i18n';
 import Sidebar from './components/Sidebar';
 import Toolbar from './components/Toolbar';
 import DetailPanel from './components/DetailPanel';
+import DetailPanelFrame from './components/DetailPanelFrame';
 import ShortcutHelp from './components/ShortcutHelp';
 import SyncConflictDialog from './components/SyncConflictDialog';
 import { initializeSync } from './data/sync';
@@ -26,6 +27,7 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationFailure, setNotificationFailure] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
+  const [detailWidth, setDetailWidth] = useState(340);
   const [ui, setUiState] = useState<UiState>({
     scope: { kind: 'home' },
     view: 'dashboard',
@@ -250,13 +252,15 @@ export default function App() {
         <ShortcutHelp lang={lang} onClose={() => setShowShortcutHelp(false)} />
       )}
       {ui.selectedTaskId && (
-        <DetailPanel
-          data={data}
-          taskId={ui.selectedTaskId}
-          onClose={() => selectTask(null)}
-          onSelectTask={selectTask}
-          onOpenDoc={() => setUi({ view: 'docs' })}
-        />
+        <DetailPanelFrame lang={lang} preferredWidth={detailWidth} onResize={setDetailWidth}>
+          <DetailPanel
+            data={data}
+            taskId={ui.selectedTaskId}
+            onClose={() => selectTask(null)}
+            onSelectTask={selectTask}
+            onOpenDoc={() => setUi({ view: 'docs' })}
+          />
+        </DetailPanelFrame>
       )}
     </div>
   );
