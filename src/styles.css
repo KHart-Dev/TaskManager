@@ -389,7 +389,9 @@ label textarea {
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
-  width: 320px;
+  width: min(360px, 85vw);
+  max-height: 65vh;
+  overflow: auto;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -400,6 +402,7 @@ label textarea {
 
 .notification-item {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
   padding: 3px 0;

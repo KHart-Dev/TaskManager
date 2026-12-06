@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ReminderActions from './ReminderActions';
 import type { AppData, Id, Priority } from '../types';
 import { t } from '../i18n';
 import {
@@ -357,14 +358,21 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
 
       <div className="detail-section">
         <strong>{t(lang, 'reminders')}</strong>
-        <p className="muted small">OS通知は未実装です。アプリ内通知のみ表示されます。</p>
         {reminders.map((r) => (
-          <div key={r.id} className="inline-row">
+          <div key={r.id} className="inline-form">
             <span>
-              {new Date(r.remindAt).toLocaleString()}
-              {r.notified ? '（通知済み）' : ''}
+              {r.status === 'acknowledged'
+                ? `${lang === 'ja' ? '確認済み' : 'Acknowledged'} ${r.acknowledgedAt
+                  ? new Date(r.acknowledgedAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) : ''}`
+                : r.status === 'scheduled' && r.snoozeCount > 0
+                  ? `${lang === 'ja' ? '延期中（次回' : 'Snoozed (next'} ${new Date(r.remindAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })})`
+                  : new Date(r.remindAt).toLocaleString(lang)}
             </span>
-            <button className="icon-btn" onClick={() => deleteReminder(r.id)}>✕</button>
+            {r.snoozeCount > 0 && <small className="muted">
+              {lang === 'ja' ? `延期 ${r.snoozeCount}回` : `Snoozed ${r.snoozeCount}×`}
+            </small>}
+            {r.status !== 'acknowledged' && <ReminderActions id={r.id} lang={lang} />}
+            <button className="icon-btn" aria-label={t(lang, 'delete')} onClick={() => deleteReminder(r.id)}>✕</button>
           </div>
         ))}
         <div className="inline-form">

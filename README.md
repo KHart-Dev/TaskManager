@@ -7,7 +7,7 @@ Notion、Quire、Trello、Linear、Obsidian の優れた機能を組み合わせ
 ## 現在の状態
 
 - Web 版ソース（React + TypeScript + Vite）を本リポジトリに配置済み。`npm run build`（tsc + vite build）の成功を確認済み。
-- 最終目標は Tauri 2 + React / TypeScript + Rust + SQLite による Windows デスクトップアプリ（引き継ぎ H-001）。
+- Windows 版は Tauri 2 で同じ画面を表示し、Rust 経由で SQLite に保存する（引き継ぎ H-001）。
 - 進捗の詳細は [docs/PROGRESS.md](docs/PROGRESS.md)、引き継ぎは [docs/HANDOFF.md](docs/HANDOFF.md) を参照。
 
 ## 環境構築・起動方法
@@ -18,13 +18,27 @@ npm run dev     # 開発サーバー
 npm run build   # 型チェック＋本番ビルド
 ```
 
-データはブラウザの localStorage に永続化される（デスクトップ化時に SQLite へ移行予定）。データアクセスは `src/data/` に分離してある。サンプルデータはなく、空の状態から始まる。
+Web 版のデータはブラウザの localStorage に保存される。
+
+### Windows 版
+
+Rust の MSVC ツールチェーン、Visual Studio の C++ ビルドツールと Windows SDK、WebView2 が必要。リポジトリ直下で実行する。
+
+```powershell
+npm ci
+npm run tauri -- dev
+npm run tauri -- build --bundles nsis
+```
+
+インストーラーの出力先は `src-tauri/target/release/bundle/nsis/`。Web 版からデータを移すには、Web 版の設定で JSON バックアップを書き出し、Windows 版の設定で復元する。
+
+Windows 通知を利用するには、インストーラーでスタートメニューのショートカットを作成する。アプリが起動している間は期限を通知し、起動時には終了中に期限を過ぎた分を一件にまとめる。Windows の設定で通知が無効の場合はアプリ内一覧で確認できる。
 
 ## 実装済み
 
 - プロジェクト管理、タスク CRUD、多階層サブタスク（循環防止）、カスタムステータス、優先度（色＋ラベル）、開始日・期限、進捗・見積もり、タグ
 - カンバン（ドラッグ＆ドロップ）、ツリー、テーブル、ガント（依存線・マイルストーン・今日線）、カレンダー、ダッシュボード
-- タスク依存関係（循環検出）、マイルストーン、リマインダー（アプリ内通知）
+- タスク依存関係（循環検出）、マイルストーン、リマインダー（アプリ内および Windows 通知、延期、確認済み履歴）
 - 情報・アイデアハブ（フォルダ、Markdown/HTML 編集・プレビュー、タスク双方向リンク。HTML は DOMPurify でサニタイズ）
 - グローバル検索、フィルター／ソート、右側詳細パネル
 - ダーク／ライト切替、日本語／英語切替、JSON バックアップ書き出し／復元
@@ -32,7 +46,7 @@ npm run build   # 型チェック＋本番ビルド
 
 ## 未実装
 
-- 未実装：AI プロバイダー接続・設定画面（タスク分解はローカル簡易分解のみ）、OS 通知、添付ファイル、右クリックメニュー／ショートカット拡充、ガント自動再スケジュール、Tauri 化、SavedView（型のみ）。Markdown 変換は最小実装（テーブル・ネストリスト等は未対応）。
+- 未実装：AI プロバイダー接続・設定画面（タスク分解はローカル簡易分解のみ）、アプリ完全終了中の定刻通知、添付ファイル、右クリックメニュー／ショートカット拡充、ガント自動再スケジュール、SavedView（型のみ）。Markdown 変換は最小実装（テーブル・ネストリスト等は未対応）。
 
 ## 開発体制
 

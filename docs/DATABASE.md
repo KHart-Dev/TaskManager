@@ -16,7 +16,7 @@
 - TaskDependency：タスク依存関係。先行タスクと後続タスク。循環検出を行う。
 - Tag：タグ。タスクとの多対多。
 - Milestone：マイルストーン。プロジェクト単位、日付。
-- Reminder：リマインダー。タスク単位、通知日時。OS 通知は未実装（アプリ内通知のみ）。
+- Reminder：タスク、通知日時、状態（`scheduled`／`notified`／`acknowledged`）、確認時刻、延期回数、不在中の期限超過フラグ。時刻は ISO 形式。
 - Document：情報・アイデアハブのページ。Markdown / HTML 本文。
 - DocumentFolder：ドキュメントのフォルダ。
 - Attachment：添付ファイル（未実装）。
@@ -28,6 +28,9 @@
 
 ## 永続化・バックアップ
 
-- Web 版はサーバー側に永続化する。デスクトップ版は SQLite を想定。
+- Web 版はブラウザの localStorage に保存する。Windows 版はローカルアプリデータの `io.github.khart-dev.taskmanager/taskmanager.sqlite3` に保存する。
+- SQLite の `app_snapshot` は AppData の JSON とリビジョンを一行で保持する。更新はアトミックな SQL 文で適用し、別プロセスが先に保存していた場合は更新を拒否する。
+- AppData と JSON バックアップは v2 を書き出す。v1 の `notified=true` は確認済み（時刻不明）、`false` は通知待ちに移行する。延期回数と不在フラグは初期値から始める。Web 版の移行先は `lattice-data-v2`。従来のキーは保持する。
+- エンティティ間の制約は共通ストアが扱う。SQLite の外部キーによる検証や検索インデックスを追加する際は、既存の JSON バックアップと SQLite データからの移行を設計する。
 - JSON 形式のバックアップ書き出し／復元を実装済み（依存関係を含む全データ）。
 - インポートのファイル選択 UI は未検証。

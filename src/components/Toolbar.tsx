@@ -2,13 +2,18 @@ import { useMemo, useState } from 'react';
 import type { AppData } from '../types';
 import type { UiState, ViewKey } from '../uiState';
 import { t } from '../i18n';
-import { createTask, markReminderNotified } from '../data/store';
+import { createTask } from '../data/store';
+import ReminderActions from './ReminderActions';
 import { projectName, projectStatuses } from '../data/selectors';
 
 interface Props {
   data: AppData;
   ui: UiState;
   setUi: (patch: Partial<UiState>) => void;
+  showNotifications: boolean;
+  onToggleNotifications: () => void;
+  onOpenReminder: (taskId: string) => void;
+  notificationFailure: boolean;
 }
 
 const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree' | 'table' | 'gantt' | 'calendar' }> = [
@@ -20,10 +25,10 @@ const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree'
   { key: 'calendar', labelKey: 'calendar' },
 ];
 
-export default function Toolbar({ data, ui, setUi }: Props) {
+export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNotifications,
+  onOpenReminder, notificationFailure }: Props) {
   const lang = data.settings.language;
   const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [showNotifications, setShowNotifications] = useState(false);
 
   const currentProjectId =
     ui.scope.kind === 'project' ? ui.scope.projectId : data.projects[0]?.id;
@@ -45,10 +50,8 @@ export default function Toolbar({ data, ui, setUi }: Props) {
     }
   }, [data, ui.scope, lang]);
 
-  // アプリ内通知：期限を過ぎた未通知リマインダー＋期限超過タスク
-  const dueReminders = data.reminders.filter(
-    (r) => !r.notified && new Date(r.remindAt).getTime() <= Date.now(),
-  );
+  const dueReminders = data.reminders.filter((r) => r.status === 'notified')
+    .sort((left, right) => Date.parse(left.remindAt) - Date.parse(right.remindAt));
 
   const addTask = () => {
     const title = newTaskTitle.trim();
@@ -88,7 +91,7 @@ export default function Toolbar({ data, ui, setUi }: Props) {
           }
         />
         <div className="notification-wrap">
-          <button onClick={() => setShowNotifications((v) => !v)}>
+          <button aria-expanded={showNotifications} onClick={onToggleNotifications}>
             {t(lang, 'notifications')}
             {dueReminders.length > 0 ? ` (${dueReminders.length})` : ''}
           </button>
@@ -99,25 +102,19 @@ export default function Toolbar({ data, ui, setUi }: Props) {
                 const task = data.tasks.find((x) => x.id === r.taskId);
                 return (
                   <div key={r.id} className="notification-item">
-                    <button
-                      className="link-btn"
-                      onClick={() => {
-                        setUi({ selectedTaskId: r.taskId });
-                        setShowNotifications(false);
-                      }}
-                    >
+                    <button className="link-btn" onClick={() => onOpenReminder(r.taskId)}>
                       {task?.title ?? '(削除済みタスク)'}
                     </button>
-                    <span className="muted">{new Date(r.remindAt).toLocaleString()}</span>
-                    <button className="icon-btn" onClick={() => markReminderNotified(r.id)}>
-                      ✓
-                    </button>
+                    <span className="muted">
+                      {r.missedWhileClosed && (lang === 'ja' ? '期限超過（不在中） ' : 'Overdue while away ')}
+                      {new Date(r.remindAt).toLocaleString(lang)}
+                    </span>
+                    <ReminderActions id={r.id} lang={lang} />
                   </div>
                 );
               })}
-              <div className="muted small">
-                OS通知は未実装です（アプリ内通知のみ）。
-              </div>
+              {notificationFailure && <div role="alert" className="error-box">{lang === 'ja'
+                ? 'Windows 通知の送信に失敗しました。' : 'A Windows notification could not be sent.'}</div>}
             </div>
           )}
         </div>

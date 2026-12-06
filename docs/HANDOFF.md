@@ -3,7 +3,7 @@
 ## 現在の担当範囲
 
 - Muse：Web 版の実装・改善、UI/UX 設計、設計ドキュメント管理、コードレビュー。
-- Codex：未着手。以下の未実装項目が引き継ぎ対象。
+- Codex：`feature/codex-windows-desktop` で H-001・H-002 を担当。対象は `src-tauri/`、共通ストアとリマインダー型、通知に関わるツールバー・詳細パネル・設定画面。レビュー完了まで、Muse はこれらのファイルで同じ機能を並行編集しない。
 
 同一ファイルや同一機能を両者が同時に編集しない。担当範囲を変更したら本ファイルへ記録する。
 
@@ -13,18 +13,18 @@
 
 - 対象機能：Tauri 2 + React / TypeScript + Rust + SQLite による Windows アプリ化とインストーラー。
 - 現在の実装状況：Web版ソース（React + TypeScript + Vite）をリポジトリ直下に配置済み（2026-12-06）。npm run build 成功を確認済み。データモデルは全ビュー共通の単一データ（DATABASE.md）で、永続化は localStorage（src/data/store.ts）。
-- 問題の内容：Muse の実行環境では Tauri / Rust の Windows ビルドができない。
+- 対応内容：`src-tauri/` と `src/data/store.ts` に Windows 向けの保存経路を追加。責務分担は DECISIONS.md の D-007 を参照。元の Web 版からの移行は設定画面の JSON 書き出しと復元で行う。
 - 期待する動作：Web 版のデータモデルと UI 設計を活かし、ローカル SQLite に永続化するデスクトップアプリとして動作する。
 - 関連ファイル：docs/ARCHITECTURE.md、docs/DATABASE.md、docs/UI_DESIGN.md。
-- 推奨する修正方法：既存の Vite プロジェクトに Tauri 2 を追加し、src/data/store.ts の永続化部分を SQLite（Rust側コマンド経由）へ差し替える。フロントエンド共有範囲と Rust 側責務を DECISIONS.md に記録してから移行する。
 - 完了条件：Windows で起動し、プロジェクト／タスクの CRUD と永続化が動作する。
+- 動作確認：Windows x64 のリリース版を NSIS インストーラーから導入し、CRUD、5 ビューの表示反映、再起動後の保持を確認。署名と別環境での配布検証は今後の作業。
 - 優先度：高（Phase 6 の前提）。
 - 作業範囲：デスクトップ化全般。Web 版の機能追加は Muse 側と調整する。
 
 ### H-002：リマインダーの OS 通知
 
 - 対象機能：リマインダーの OS 通知。初回の対象範囲は「アプリ起動中の通知」と「再起動時の復元」の2点。アプリ完全終了中に定刻で通知する常駐・スケジューラ方式は初回の対象外とする。
-- 現在の実装状況（2026-12-06確認）：
+- 実装前の状態（2026-12-06確認）：
   - Reminder は `id / taskId / remindAt（ISO日時）/ notified（boolean）`（src/types.ts）。延期・確認済みの区別はない。
   - 上部ツールバーの通知パネル（src/components/Toolbar.tsx）に、期限を過ぎた未通知リマインダーが件数バッジ付きで並ぶ。タスク名クリックで右詳細パネルにそのタスクを開き、✓ボタンで `notified = true` になって一覧から消える。
   - 詳細パネル（src/components/DetailPanel.tsx）でリマインダーの追加（datetime-local）・削除ができ、通知済みには「（通知済み）」と表示される。
@@ -55,10 +55,12 @@
 - 起動中の期限到来は、タイマー（1分間隔程度）で判定して OS 通知を出す。再描画依存の現行方式は廃止する。
 - OS 通知の権限が拒否されている場合はアプリ内通知のみにフォールバックし、設定画面に通知権限の状態を表示する。
 
-- 関連ファイル：src/types.ts（Reminder）、src/data/store.ts（createReminder / deleteReminder / markReminderNotified）、src/components/Toolbar.tsx（通知パネル）、src/components/DetailPanel.tsx（リマインダー欄）、src/views/SettingsView.tsx（権限状態表示の追加先）。
+- 対応内容：`src/data/notifications.ts` が期限を判定し、SQLite に状態を保存してから Windows 通知を送る。Windows の通知本文とアクションは `src-tauri/src/notifications.rs` からメインウィンドウへ伝える。権限が無効または取得できない環境ではアプリ内の一覧を使う。
+- 関連ファイル：`src/types.ts`、`src/data/store.ts`、`src/components/ReminderActions.tsx`、`Toolbar.tsx`、`DetailPanel.tsx`、`SettingsView.tsx`。
 - 既存機能への影響：Reminder の型変更に伴い、JSON バックアップの形式検証と復元処理も追随させる（旧形式のバックアップも読めるようにする）。
 - 完了条件：アプリ起動中に期限が来たら OS 通知が表示され、クリックで対象タスクの詳細パネルが開く。確認済み・延期が通知パネル／詳細パネル／OS 通知アクションの3か所で動作する。アプリを閉じている間に期限を過ぎた分が、次回起動時に要約1件＋通知一覧の「期限超過（不在中）」表示で復元される。
 - テスト方法：リマインダーを1分後に設定して起動中の通知とクリック遷移を確認。延期（10分後）後に再通知されること、確認済みで一覧から消えることを確認。アプリ終了中に期限を過ぎるリマインダーを複数作り、再起動時に要約が1回だけ出ることと一覧表示を確認。
+- 動作確認：インストール済み x64 版で、起動中の期限到来、再起動時の要約一件と不在ラベル、通知履歴に生成された本文・延期・確認済みの URI による操作、v1 バックアップ復元を確認。通知センターでの手動クリックと OS 設定で通知を無効にした状態は未検証。
 - 優先度：中（H-001 のデスクトップ化が前提）。
 
 ### H-003：AI プロバイダー設定と資格情報管理
