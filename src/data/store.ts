@@ -578,11 +578,11 @@ export function collectDueReminders(time: number, missedWhileClosed: boolean): R
 }
 
 function acknowledgeCompletedTaskReminders(draft: AppData) {
-  if (!draft.reminders.some((r) => r.status === 'scheduled')) return;
+  if (!draft.reminders.some((r) => r.status !== 'acknowledged')) return;
   const doneStatuses = new Set(draft.statuses.filter((status) => status.isDone).map((status) => status.id));
   const doneTasks = new Set(draft.tasks.filter((task) => doneStatuses.has(task.statusId)).map((task) => task.id));
   for (const reminder of draft.reminders) {
-    if (reminder.status !== 'scheduled' || !doneTasks.has(reminder.taskId)) continue;
+    if (reminder.status === 'acknowledged' || !doneTasks.has(reminder.taskId)) continue;
     reminder.status = 'acknowledged';
     reminder.acknowledgedAt = now();
   }

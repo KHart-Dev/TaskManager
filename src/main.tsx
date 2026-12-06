@@ -15,6 +15,6 @@ void initializeStore().then(() => {
     </React.StrictMode>,
   );
 }).catch((error: unknown) => {
-  console.error('Failed to initialize TaskManager', error);
+  console.error('Failed to initialize Lattice', error);
   root.render(<p role="alert">データベースを開けませんでした。Could not open the database.</p>);
 });
