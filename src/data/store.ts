@@ -141,9 +141,32 @@ function persist() {
   }
 }
 
+const changeListeners = new Set<() => void>();
+
+/** データ変更（ローカル保存後）を購読する。アカウント同期のアップロード検知用。 */
+export function subscribeDataChanges(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
 function emit() {
   persist();
   listeners.forEach((l) => l());
+  changeListeners.forEach((l) => l());
+}
+
+/**
+ * 同期でダウンロードしたスナップショットをローカルへ反映する。
+ * 形式が不正なら false（ローカルデータは変更しない）。
+ */
+export function replaceDataFromSync(payload: unknown): boolean {
+  try {
+    data = readBackup(payload as Parameters<typeof readBackup>[0]);
+    emit();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function subscribe(listener: () => void): () => void {

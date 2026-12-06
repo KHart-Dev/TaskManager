@@ -4,7 +4,7 @@ import type { AppData, Language, Theme } from '../types';
 import { t } from '../i18n';
 import { exportJson, importJson, updateSettings, waitForSave } from '../data/store';
 import { notificationPermission } from '../data/notifications';
-import AiSettings from '../components/AiSettings';
+import AccountSettings from '../components/AccountSettings';
 
 interface Props {
   data: AppData;
@@ -87,6 +87,8 @@ export default function SettingsView({ data }: Props) {
         </label>
       </section>
 
+      <AccountSettings lang={lang} />
+
       <section className="panel">
         <h3>{t(lang, 'notificationPermission')}</h3>
         <p role="status">{permission ? permissionLabels[permission] : t(lang, 'checking')}</p>
@@ -117,7 +119,12 @@ export default function SettingsView({ data }: Props) {
         </p>
       </section>
 
-      <AiSettings lang={lang} />
+      <section className="panel">
+        <h3>{t(lang, 'notImplemented')}</h3>
+        <ul className="plain-list">
+          <li>{t(lang, 'aiNotConnected')}</li>
+        </ul>
+      </section>
     </div>
   );
 }
