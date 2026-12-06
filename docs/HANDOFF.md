@@ -12,11 +12,11 @@
 ### H-001：Windows デスクトップアプリ化（Tauri 2）
 
 - 対象機能：Tauri 2 + React / TypeScript + Rust + SQLite による Windows アプリ化とインストーラー。
-- 現在の実装状況：Muse 環境で Web 版が動作。データモデルは全ビュー共通の単一データ（DATABASE.md）。
+- 現在の実装状況：Web版ソース（React + TypeScript + Vite）をリポジトリ直下に配置済み（2026-12-06）。npm run build 成功を確認済み。データモデルは全ビュー共通の単一データ（DATABASE.md）で、永続化は localStorage（src/data/store.ts）。
 - 問題の内容：Muse の実行環境では Tauri / Rust の Windows ビルドができない。
 - 期待する動作：Web 版のデータモデルと UI 設計を活かし、ローカル SQLite に永続化するデスクトップアプリとして動作する。
 - 関連ファイル：docs/ARCHITECTURE.md、docs/DATABASE.md、docs/UI_DESIGN.md。
-- 推奨する修正方法：まず Tauri プロジェクトを初期化し、フロントエンド共有範囲と Rust 側責務を DECISIONS.md に記録してから移行する。
+- 推奨する修正方法：既存の Vite プロジェクトに Tauri 2 を追加し、src/data/store.ts の永続化部分を SQLite（Rust側コマンド経由）へ差し替える。フロントエンド共有範囲と Rust 側責務を DECISIONS.md に記録してから移行する。
 - 完了条件：Windows で起動し、プロジェクト／タスクの CRUD と永続化が動作する。
 - 優先度：高（Phase 6 の前提）。
 - 作業範囲：デスクトップ化全般。Web 版の機能追加は Muse 側と調整する。

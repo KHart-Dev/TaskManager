@@ -1,0 +1,177 @@
+import { useMemo, useState } from 'react';
+import type { AppData } from '../types';
+import type { UiState, ViewKey } from '../uiState';
+import { t } from '../i18n';
+import { createTask, markReminderNotified } from '../data/store';
+import { projectName, projectStatuses } from '../data/selectors';
+
+interface Props {
+  data: AppData;
+  ui: UiState;
+  setUi: (patch: Partial<UiState>) => void;
+}
+
+const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree' | 'table' | 'gantt' | 'calendar' }> = [
+  { key: 'dashboard', labelKey: 'dashboard' },
+  { key: 'kanban', labelKey: 'kanban' },
+  { key: 'tree', labelKey: 'tree' },
+  { key: 'table', labelKey: 'table' },
+  { key: 'gantt', labelKey: 'gantt' },
+  { key: 'calendar', labelKey: 'calendar' },
+];
+
+export default function Toolbar({ data, ui, setUi }: Props) {
+  const lang = data.settings.language;
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  const currentProjectId =
+    ui.scope.kind === 'project' ? ui.scope.projectId : data.projects[0]?.id;
+
+  const scopeLabel = useMemo(() => {
+    switch (ui.scope.kind) {
+      case 'project':
+        return projectName(data, ui.scope.projectId);
+      case 'myTasks':
+        return t(lang, 'myTasks');
+      case 'inbox':
+        return t(lang, 'inbox');
+      case 'favorites':
+        return t(lang, 'favorites');
+      case 'all':
+        return t(lang, 'allProjects');
+      default:
+        return t(lang, 'home');
+    }
+  }, [data, ui.scope, lang]);
+
+  // アプリ内通知：期限を過ぎた未通知リマインダー＋期限超過タスク
+  const dueReminders = data.reminders.filter(
+    (r) => !r.notified && new Date(r.remindAt).getTime() <= Date.now(),
+  );
+
+  const addTask = () => {
+    const title = newTaskTitle.trim();
+    if (!title || !currentProjectId) return;
+    const id = createTask({ projectId: currentProjectId, parentId: null, title });
+    setNewTaskTitle('');
+    setUi({ selectedTaskId: id });
+  };
+
+  const statuses =
+    ui.scope.kind === 'project'
+      ? projectStatuses(data, ui.scope.projectId)
+      : [];
+
+  return (
+    <header className="toolbar">
+      <div className="toolbar-row">
+        <span className="breadcrumb">{scopeLabel}</span>
+        <div className="view-tabs">
+          {VIEW_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              className={ui.view === tab.key ? 'tab active' : 'tab'}
+              onClick={() => setUi({ view: tab.key })}
+            >
+              {t(lang, tab.labelKey)}
+            </button>
+          ))}
+        </div>
+        <div className="toolbar-spacer" />
+        <input
+          className="search-input"
+          placeholder={t(lang, 'search')}
+          value={ui.searchQuery}
+          onChange={(e) =>
+            setUi({ searchQuery: e.target.value, view: e.target.value ? 'search' : ui.view })
+          }
+        />
+        <div className="notification-wrap">
+          <button onClick={() => setShowNotifications((v) => !v)}>
+            {t(lang, 'notifications')}
+            {dueReminders.length > 0 ? ` (${dueReminders.length})` : ''}
+          </button>
+          {showNotifications && (
+            <div className="notification-panel">
+              {dueReminders.length === 0 && <div>{t(lang, 'noNotifications')}</div>}
+              {dueReminders.map((r) => {
+                const task = data.tasks.find((x) => x.id === r.taskId);
+                return (
+                  <div key={r.id} className="notification-item">
+                    <button
+                      className="link-btn"
+                      onClick={() => {
+                        setUi({ selectedTaskId: r.taskId });
+                        setShowNotifications(false);
+                      }}
+                    >
+                      {task?.title ?? '(削除済みタスク)'}
+                    </button>
+                    <span className="muted">{new Date(r.remindAt).toLocaleString()}</span>
+                    <button className="icon-btn" onClick={() => markReminderNotified(r.id)}>
+                      ✓
+                    </button>
+                  </div>
+                );
+              })}
+              <div className="muted small">
+                OS通知は未実装です（アプリ内通知のみ）。
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="toolbar-row">
+        <input
+          placeholder={t(lang, 'addTask')}
+          value={newTaskTitle}
+          onChange={(e) => setNewTaskTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') addTask();
+          }}
+          disabled={!currentProjectId}
+        />
+        <button onClick={addTask} disabled={!currentProjectId}>
+          {t(lang, 'addTask')}
+        </button>
+        {statuses.length > 0 && (
+          <select
+            value={ui.filterStatusId ?? ''}
+            onChange={(e) => setUi({ filterStatusId: e.target.value || null })}
+            title={t(lang, 'filterStatus')}
+          >
+            <option value="">{t(lang, 'filterStatus')}: {t(lang, 'allProjects')}</option>
+            {statuses.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <select
+          value={ui.filterPriority ?? ''}
+          onChange={(e) => setUi({ filterPriority: e.target.value || null })}
+          title={t(lang, 'priority')}
+        >
+          <option value="">{t(lang, 'priority')}: すべて</option>
+          <option value="urgent">{t(lang, 'priorityUrgent')}</option>
+          <option value="high">{t(lang, 'priorityHigh')}</option>
+          <option value="medium">{t(lang, 'priorityMedium')}</option>
+          <option value="low">{t(lang, 'priorityLow')}</option>
+        </select>
+        <select
+          value={ui.sortKey}
+          onChange={(e) => setUi({ sortKey: e.target.value as UiState['sortKey'] })}
+          title={t(lang, 'sortBy')}
+        >
+          <option value="sortOrder">{t(lang, 'sortBy')}: 手動順</option>
+          <option value="dueDate">{t(lang, 'sortBy')}: {t(lang, 'dueDate')}</option>
+          <option value="priority">{t(lang, 'sortBy')}: {t(lang, 'priority')}</option>
+          <option value="title">{t(lang, 'sortBy')}: {t(lang, 'title')}</option>
+          <option value="progress">{t(lang, 'sortBy')}: {t(lang, 'progress')}</option>
+        </select>
+      </div>
+    </header>
+  );
+}
