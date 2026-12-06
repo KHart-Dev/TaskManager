@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useData } from './data/store';
+import { applyFilterSort, projectName, scopedTasks, statusName } from './data/selectors';
+import type { UiState } from './uiState';
+import { t } from './i18n';
+import Sidebar from './components/Sidebar';
+import Toolbar from './components/Toolbar';
+import DetailPanel from './components/DetailPanel';
+import Dashboard from './views/Dashboard';
+import Kanban from './views/Kanban';
+import TreeView from './views/TreeView';
+import TableView from './views/TableView';
+import GanttView from './views/GanttView';
+import CalendarView from './views/CalendarView';
+import DocsHub from './views/DocsHub';
+import SettingsView from './views/SettingsView';
+
+export default function App() {
+  const data = useData();
+  const [ui, setUiState] = useState<UiState>({
+    scope: { kind: 'home' },
+    view: 'dashboard',
+    selectedTaskId: null,
+    searchQuery: '',
+    filterStatusId: null,
+    filterPriority: null,
+    sortKey: 'sortOrder',
+  });
+  const setUi = (patch: Partial<UiState>) =>
+    setUiState((prev) => ({ ...prev, ...patch }));
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = data.settings.theme;
+  }, [data.settings.theme]);
+
+  const lang = data.settings.language;
+  const currentProjectId =
+    ui.scope.kind === 'project' ? ui.scope.projectId : null;
+
+  // 全ビューが同一データ（useData）から絞り込む。ビューごとの個別データは持たない。
+  const visibleTasks = useMemo(
+    () => applyFilterSort(data, scopedTasks(data, ui.scope), ui),
+    [data, ui],
+  );
+
+  const searchResults = useMemo(() => {
+    const q = ui.searchQuery.trim().toLowerCase();
+    if (!q) return { tasks: [], documents: [] };
+    return {
+      tasks: data.tasks.filter(
+        (x) =>
+          x.title.toLowerCase().includes(q) ||
+          x.description.toLowerCase().includes(q),
+      ),
+      documents: data.documents.filter(
+        (d) =>
+          d.title.toLowerCase().includes(q) || d.body.toLowerCase().includes(q),
+      ),
+    };
+  }, [data, ui.searchQuery]);
+
+  const selectTask = (id: string | null) => setUi({ selectedTaskId: id });
+
+  const renderView = () => {
+    switch (ui.view) {
+      case 'kanban':
+        return (
+          <Kanban
+            data={data}
+            projectId={currentProjectId ?? data.projects[0]?.id ?? null}
+            tasks={
+              currentProjectId
+                ? visibleTasks
+                : data.tasks.filter((x) => x.projectId === data.projects[0]?.id)
+            }
+            onSelectTask={selectTask}
+          />
+        );
+      case 'tree':
+        return (
+          <TreeView
+            data={data}
+            projectId={currentProjectId ?? data.projects[0]?.id ?? null}
+            tasks={
+              currentProjectId
+                ? visibleTasks
+                : data.tasks.filter((x) => x.projectId === data.projects[0]?.id)
+            }
+            onSelectTask={selectTask}
+          />
+        );
+      case 'table':
+        return <TableView data={data} tasks={visibleTasks} onSelectTask={selectTask} />;
+      case 'gantt':
+        return (
+          <GanttView
+            data={data}
+            projectId={currentProjectId}
+            tasks={visibleTasks}
+            onSelectTask={selectTask}
+          />
+        );
+      case 'calendar':
+        return <CalendarView data={data} tasks={visibleTasks} onSelectTask={selectTask} />;
+      case 'docs':
+        return <DocsHub data={data} onSelectTask={selectTask} />;
+      case 'settings':
+        return <SettingsView data={data} />;
+      case 'search':
+        return (
+          <div className="view">
+            <h3>
+              {t(lang, 'searchResults')}: 「{ui.searchQuery}」
+            </h3>
+            {searchResults.tasks.length === 0 && searchResults.documents.length === 0 && (
+              <div className="muted">{t(lang, 'noResults')}</div>
+            )}
+            {searchResults.tasks.map((task) => (
+              <button
+                key={task.id}
+                className="link-btn block"
+                onClick={() => selectTask(task.id)}
+              >
+                {task.title}
+                <span className="muted">
+                  {' '}
+                  [{projectName(data, task.projectId)} / {statusName(data, task.statusId)}]
+                </span>
+              </button>
+            ))}
+            {searchResults.documents.map((doc) => (
+              <button
+                key={doc.id}
+                className="link-btn block"
+                onClick={() => setUi({ view: 'docs' })}
+              >
+                {doc.title}
+                <span className="muted"> [{t(lang, 'docsHub')}]</span>
+              </button>
+            ))}
+          </div>
+        );
+      case 'dashboard':
+      default:
+        return (
+          <Dashboard
+            data={data}
+            onSelectTask={selectTask}
+            onOpenProject={(id) =>
+              setUi({ scope: { kind: 'project', projectId: id }, view: 'kanban' })
+            }
+          />
+        );
+    }
+  };
+
+  return (
+    <div className="app">
+      <Sidebar data={data} ui={ui} setUi={setUi} />
+      <div className="main-column">
+        <Toolbar data={data} ui={ui} setUi={setUi} />
+        <main className="main-area">{renderView()}</main>
+      </div>
+      {ui.selectedTaskId && (
+        <DetailPanel
+          data={data}
+          taskId={ui.selectedTaskId}
+          onClose={() => selectTask(null)}
+          onSelectTask={selectTask}
+          onOpenDoc={() => setUi({ view: 'docs' })}
+        />
+      )}
+    </div>
+  );
+}

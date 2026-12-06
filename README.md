@@ -6,9 +6,34 @@ Notion、Quire、Trello、Linear、Obsidian の優れた機能を組み合わせ
 
 ## 現在の状態
 
-- Web 版（Phase 0〜2 完了、Phase 3〜5 基本実装）が Muse 環境で動作している。
-- 最終目標は Tauri 2 + React / TypeScript + Rust + SQLite による Windows デスクトップアプリ。
+- Web 版ソース（React + TypeScript + Vite）を本リポジトリに配置済み。`npm run build`（tsc + vite build）の成功を確認済み。
+- 最終目標は Tauri 2 + React / TypeScript + Rust + SQLite による Windows デスクトップアプリ（引き継ぎ H-001）。
 - 進捗の詳細は [docs/PROGRESS.md](docs/PROGRESS.md)、引き継ぎは [docs/HANDOFF.md](docs/HANDOFF.md) を参照。
+
+## 環境構築・起動方法
+
+```bash
+npm install
+npm run dev     # 開発サーバー
+npm run build   # 型チェック＋本番ビルド
+```
+
+データはブラウザの localStorage に永続化される（デスクトップ化時に SQLite へ移行予定）。データアクセスは `src/data/` に分離してある。サンプルデータはなく、空の状態から始まる。
+
+## 実装済み
+
+- プロジェクト管理、タスク CRUD、多階層サブタスク（循環防止）、カスタムステータス、優先度（色＋ラベル）、開始日・期限、進捗・見積もり、タグ
+- カンバン（ドラッグ＆ドロップ）、ツリー、テーブル、ガント（依存線・マイルストーン・今日線）、カレンダー、ダッシュボード
+- タスク依存関係（循環検出）、マイルストーン、リマインダー（アプリ内通知）
+- 情報・アイデアハブ（フォルダ、Markdown/HTML 編集・プレビュー、タスク双方向リンク。HTML は DOMPurify でサニタイズ）
+- グローバル検索、フィルター／ソート、右側詳細パネル
+- ダーク／ライト切替、日本語／英語切替、JSON バックアップ書き出し／復元
+- タスク分解（ローカル簡易分解。プレビュー→確認→一括作成）
+
+## 未実装・未検証
+
+- 未実装：AI プロバイダー接続・設定画面（タスク分解はローカル簡易分解のみ）、OS 通知、添付ファイル、右クリックメニュー／ショートカット拡充、ガント自動再スケジュール、Tauri 化、SavedView（型のみ）。Markdown 変換は最小実装（テーブル・ネストリスト等は未対応）。
+- 未検証：ブラウザ上でのドラッグ＆ドロップのジェスチャ自体、インポートのファイル選択 UI の実操作、実ブラウザでの画面操作全般。
 
 ## 開発体制
 
@@ -32,10 +57,6 @@ Notion、Quire、Trello、Linear、Obsidian の優れた機能を組み合わせ
 - [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)：既知の問題
 - [docs/DECISIONS.md](docs/DECISIONS.md)：設計上の意思決定
 - [CHANGELOG.md](CHANGELOG.md)：変更履歴
-
-## 環境構築・起動方法
-
-Web 版は Muse 環境で動作しており、本リポジトリにはまだソースコードを配置していない。Tauri 版の環境構築手順は、プロジェクト初期化時にここへ追記する（未確定）。
 
 ## Git 運用
 

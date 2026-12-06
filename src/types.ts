@@ -1,0 +1,151 @@
+// データモデル（docs/DATABASE.md に対応）
+// 全ビューがこの単一データを共有する。ビューごとの個別データ保持は禁止。
+
+export type Id = string;
+
+export interface Project {
+  id: Id;
+  name: string;
+  description: string;
+  color: string;
+  favorite: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export type Priority = 'low' | 'medium' | 'high' | 'urgent';
+
+export interface Task {
+  id: Id;
+  projectId: Id;
+  parentId: Id | null;
+  title: string;
+  description: string;
+  statusId: Id;
+  priority: Priority;
+  startDate: string | null; // YYYY-MM-DD
+  dueDate: string | null; // YYYY-MM-DD
+  progress: number; // 0-100
+  estimateHours: number | null;
+  tagIds: Id[];
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskStatus {
+  id: Id;
+  projectId: Id;
+  name: string;
+  color: string;
+  sortOrder: number;
+  isDone: boolean;
+}
+
+export interface TaskDependency {
+  id: Id;
+  predecessorId: Id; // 先行タスク
+  successorId: Id; // 後続タスク
+}
+
+export interface Tag {
+  id: Id;
+  name: string;
+  color: string;
+}
+
+export interface Milestone {
+  id: Id;
+  projectId: Id;
+  name: string;
+  date: string; // YYYY-MM-DD
+}
+
+export interface Reminder {
+  id: Id;
+  taskId: Id;
+  remindAt: string; // ISO datetime
+  notified: boolean;
+}
+
+export interface DocumentFolder {
+  id: Id;
+  name: string;
+  sortOrder: number;
+}
+
+export type DocumentFormat = 'markdown' | 'html';
+
+export interface AppDocument {
+  id: Id;
+  folderId: Id | null;
+  title: string;
+  format: DocumentFormat;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocTaskLink {
+  id: Id;
+  documentId: Id;
+  taskId: Id;
+}
+
+// Attachment / SavedView / AIProviderSettings は未実装（docs/DATABASE.md 参照）。
+// 型だけ将来用に定義し、UI からは使わない。
+export interface Attachment {
+  id: Id;
+  taskId: Id;
+  fileName: string;
+}
+
+export interface SavedView {
+  id: Id;
+  name: string;
+  filterJson: string;
+}
+
+export interface AIProviderSettings {
+  provider: string | null; // 未接続。資格情報管理は未実装。
+}
+
+export type Theme = 'light' | 'dark';
+export type Language = 'ja' | 'en';
+
+export interface UserSettings {
+  theme: Theme;
+  language: Language;
+}
+
+export interface AppData {
+  version: 1;
+  projects: Project[];
+  tasks: Task[];
+  statuses: TaskStatus[];
+  dependencies: TaskDependency[];
+  tags: Tag[];
+  milestones: Milestone[];
+  reminders: Reminder[];
+  folders: DocumentFolder[];
+  documents: AppDocument[];
+  docTaskLinks: DocTaskLink[];
+  settings: UserSettings;
+}
+
+export function emptyData(): AppData {
+  return {
+    version: 1,
+    projects: [],
+    tasks: [],
+    statuses: [],
+    dependencies: [],
+    tags: [],
+    milestones: [],
+    reminders: [],
+    folders: [],
+    documents: [],
+    docTaskLinks: [],
+    settings: { theme: 'light', language: 'ja' },
+  };
+}
