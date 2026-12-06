@@ -18,11 +18,12 @@ import {
   emptyData,
 } from '../types';
 
-const STORAGE_KEY = 'taskmanager-data-v1';
+const STORAGE_KEY = 'lattice-data-v1';
+const LEGACY_STORAGE_KEY = 'taskmanager-data-v1'; // 旧名TaskManager時代のキー（移行用）
 
 function load(): AppData {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return emptyData();
     const parsed = JSON.parse(raw) as AppData;
     if (parsed.version !== 1) return emptyData();

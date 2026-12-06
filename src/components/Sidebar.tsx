@@ -40,7 +40,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
 
   return (
     <nav className="sidebar">
-      <div className="sidebar-title">TaskManager</div>
+      <div className="sidebar-title">Lattice</div>
       <button
         className={isScope('home') && ui.view === 'dashboard' ? 'nav-item active' : 'nav-item'}
         onClick={() => go({ kind: 'home' }, 'dashboard')}
