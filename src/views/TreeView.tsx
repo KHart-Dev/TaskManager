@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from '../components/Icon';
 import type { AppData, Id, Task } from '../types';
 import { t } from '../i18n';
 import { createTask } from '../data/store';
@@ -118,7 +119,7 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
 
   return (
     <div className="view">
-      {roots.length === 0 && <div className="muted">{t(lang, 'noTasks')}</div>}
+      {roots.length === 0 && <div className="empty-state"><Icon name="account_tree" size={48} /><span>{t(lang, 'noTasks')}</span></div>}
       {roots.map((task) => renderTask(task, 0))}
       {contextMenu.element}
     </div>

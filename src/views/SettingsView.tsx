@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { exportJson, importJson, updateSettings, waitForSave } from '../data/store';
 import { notificationPermission } from '../data/notifications';
 import AccountSettings from '../components/AccountSettings';
+import Icon from '../components/Icon';
 
 interface Props {
   data: AppData;
@@ -55,8 +56,10 @@ export default function SettingsView({ data }: Props) {
 
   return (
     <div className="view settings">
+      <AccountSettings lang={lang} />
+
       <section className="panel">
-        <h3>{t(lang, 'settings')}</h3>
+        <h3 className="section-heading"><Icon name="settings" />{t(lang, 'settings')}</h3>
         <label>
           {t(lang, 'theme')}
           <select
@@ -87,18 +90,17 @@ export default function SettingsView({ data }: Props) {
         </label>
       </section>
 
-      <AccountSettings lang={lang} />
-
       <section className="panel">
-        <h3>{t(lang, 'notificationPermission')}</h3>
+        <h3 className="section-heading"><Icon name="notifications" />{t(lang, 'notificationPermission')}</h3>
         <p role="status">{permission ? permissionLabels[permission] : t(lang, 'checking')}</p>
       </section>
 
       <section className="panel">
-        <h3>{t(lang, 'backup')}</h3>
+        <h3 className="section-heading"><Icon name="backup" />{t(lang, 'backup')}</h3>
         <div className="inline-form">
-          <button onClick={download}>{t(lang, 'exportJson')}</button>
-          <button onClick={() => fileInputRef.current?.click()}>
+          <button className="btn-with-icon" onClick={download}><Icon name="download" />{t(lang, 'exportJson')}</button>
+          <button className="btn-with-icon" onClick={() => fileInputRef.current?.click()}>
+            <Icon name="upload" />
             {t(lang, 'importJson')}
           </button>
           <input
@@ -120,7 +122,7 @@ export default function SettingsView({ data }: Props) {
       </section>
 
       <section className="panel">
-        <h3>{t(lang, 'notImplemented')}</h3>
+        <h3 className="section-heading"><Icon name="info" />{t(lang, 'notImplemented')}</h3>
         <ul className="plain-list">
           <li>{t(lang, 'aiNotConnected')}</li>
         </ul>

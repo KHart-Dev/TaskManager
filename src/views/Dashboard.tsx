@@ -1,4 +1,5 @@
 import type { AppData, Id } from '../types';
+import Icon from '../components/Icon';
 import { t } from '../i18n';
 import { isTaskDone, projectName, statusName, todayStr } from '../data/selectors';
 
@@ -25,7 +26,7 @@ export default function Dashboard({ data, onSelectTask, onOpenProject }: Props) 
 
   const taskList = (tasks: typeof open) =>
     tasks.length === 0 ? (
-      <div className="muted">{t(lang, 'noTasks')}</div>
+      <div className="empty-state"><Icon name="task_alt" size={48} /><span>{t(lang, 'noTasks')}</span></div>
     ) : (
       tasks.map((x) => (
         <button key={x.id} className="link-btn block" onClick={() => onSelectTask(x.id)}>
@@ -76,7 +77,7 @@ export default function Dashboard({ data, onSelectTask, onOpenProject }: Props) 
         <section className="panel">
           <h3>{t(lang, 'projects')}</h3>
           {data.projects.length === 0 && (
-            <div className="muted">{t(lang, 'noProjectsHint')}</div>
+            <div className="empty-state"><Icon name="folder" size={48} /><span>{t(lang, 'noProjectsHint')}</span></div>
           )}
           {data.projects.map((p) => {
             const tasks = data.tasks.filter((x) => x.projectId === p.id);

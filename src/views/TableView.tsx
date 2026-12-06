@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from '../components/Icon';
 import type { AppData, Id, Task } from '../types';
 import { t } from '../i18n';
 import { PRIORITY_COLORS, PRIORITY_ORDER, projectName, statusName } from '../data/selectors';
@@ -75,7 +76,7 @@ export default function TableView({ data, tasks, onSelectTask }: Props) {
   return (
     <div className="view">
       {tasks.length === 0 ? (
-        <div className="muted">{t(lang, 'noTasks')}</div>
+        <div className="empty-state"><Icon name="table_chart" size={48} /><span>{t(lang, 'noTasks')}</span></div>
       ) : (
         <table className="task-table">
           <thead>

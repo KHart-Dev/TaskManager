@@ -4,6 +4,7 @@ import type { UiState, ViewKey } from '../uiState';
 import { localeOf, t } from '../i18n';
 import { createTask } from '../data/store';
 import ReminderActions from './ReminderActions';
+import Icon, { type IconName } from './Icon';
 import { projectName, projectStatuses } from '../data/selectors';
 
 interface Props {
@@ -16,13 +17,13 @@ interface Props {
   notificationFailure: boolean;
 }
 
-const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree' | 'table' | 'gantt' | 'calendar' }> = [
-  { key: 'dashboard', labelKey: 'dashboard' },
-  { key: 'kanban', labelKey: 'kanban' },
-  { key: 'tree', labelKey: 'tree' },
-  { key: 'table', labelKey: 'table' },
-  { key: 'gantt', labelKey: 'gantt' },
-  { key: 'calendar', labelKey: 'calendar' },
+const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree' | 'table' | 'gantt' | 'calendar'; icon: IconName }> = [
+  { key: 'dashboard', labelKey: 'dashboard', icon: 'dashboard' },
+  { key: 'kanban', labelKey: 'kanban', icon: 'view_column' },
+  { key: 'tree', labelKey: 'tree', icon: 'account_tree' },
+  { key: 'table', labelKey: 'table', icon: 'table_chart' },
+  { key: 'gantt', labelKey: 'gantt', icon: 'timeline' },
+  { key: 'calendar', labelKey: 'calendar', icon: 'calendar_month' },
 ];
 
 export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNotifications,
@@ -77,12 +78,15 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
               className={ui.view === tab.key ? 'tab active' : 'tab'}
               onClick={() => setUi({ view: tab.key })}
             >
+              <Icon name={tab.icon} />
               {t(lang, tab.labelKey)}
             </button>
           ))}
         </div>
         <div className="toolbar-spacer" />
-        <input
+        <span className="search-wrap">
+          <Icon name="search" size={16} />
+          <input
           id="global-search-input"
           className="search-input"
           placeholder={t(lang, 'search')}
@@ -90,9 +94,11 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           onChange={(e) =>
             setUi({ searchQuery: e.target.value, view: e.target.value ? 'search' : ui.view })
           }
-        />
+          />
+        </span>
         <div className="notification-wrap">
-          <button aria-expanded={showNotifications} onClick={onToggleNotifications}>
+          <button className="btn-with-icon" aria-expanded={showNotifications} onClick={onToggleNotifications}>
+            <Icon name="notifications" />
             {t(lang, 'notifications')}
             {dueReminders.length > 0 ? ` (${dueReminders.length})` : ''}
           </button>
@@ -130,9 +136,11 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           }}
           disabled={!currentProjectId}
         />
-        <button onClick={addTask} disabled={!currentProjectId}>
+        <button className="btn-with-icon" onClick={addTask} disabled={!currentProjectId}>
+          <Icon name="add_task" />
           {t(lang, 'addTask')}
         </button>
+        <Icon name="filter_list" />
         {statuses.length > 0 && (
           <select
             value={ui.filterStatusId ?? ''}
@@ -188,6 +196,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
             onChange={(e) => setUi({ dueTo: e.target.value || null })}
           />
         </label>
+        <Icon name="sort" />
         <select
           value={ui.sortKey}
           onChange={(e) => setUi({ sortKey: e.target.value as UiState['sortKey'] })}

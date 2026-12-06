@@ -1,14 +1,16 @@
-import TaskDecomposition from './TaskDecomposition';
 import { useMemo, useRef, useState } from 'react';
 import ReminderActions from './ReminderActions';
+import Icon from './Icon';
 import type { AppData, Attachment, Id, Priority } from '../types';
 import { localeOf, t, tf } from '../i18n';
 import {
   addAttachment,
   addDependency,
   createReminder,
+  createSubtasksBulk,
   createTag,
   createTask,
+  decomposeLocally,
   deleteAttachment,
   deleteDependency,
   deleteReminder,
@@ -17,6 +19,7 @@ import {
   selfAndDescendantIds,
   unlinkDocTask,
   updateTask,
+  type DecompositionItem,
 } from '../data/store';
 import { PRIORITY_COLORS, projectStatuses } from '../data/selectors';
 
@@ -70,6 +73,8 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
   const [predecessorId, setPredecessorId] = useState('');
   const [linkDocId, setLinkDocId] = useState('');
   const [error, setError] = useState('');
+  const [decomposeText, setDecomposeText] = useState('');
+  const [decomposePreview, setDecomposePreview] = useState<DecompositionItem[] | null>(null);
   const [attachmentError, setAttachmentError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -137,7 +142,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
     <aside className="detail-panel">
       <div className="detail-header">
         <strong>{t(lang, 'taskDetail')}</strong>
-        <button className="icon-btn" onClick={onClose}>✕</button>
+        <button className="icon-btn" aria-label={t(lang, 'close')} onClick={onClose}><Icon name="close" /></button>
       </div>
       {error && <div className="error-box">{error}</div>}
 
@@ -265,7 +270,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
                   updateTask(task.id, { tagIds: task.tagIds.filter((x) => x !== tag.id) })
                 }
               >
-                ✕
+                <Icon name="close" size={16} />
               </button>
             </span>
           ))}
@@ -315,20 +320,77 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
         </div>
       </div>
 
-      <TaskDecomposition key={task.id} task={task} lang={lang} />
+      <div className="detail-section">
+        <strong className="section-heading"><Icon name="smart_toy" size={16} />{t(lang, 'decompose')}</strong>
+        <p className="muted small">
+          {t(lang, 'decomposeNote')}
+        </p>
+        <textarea
+          rows={4}
+          value={decomposeText}
+          placeholder={t(lang, 'decomposePlaceholder')}
+          onChange={(e) => setDecomposeText(e.target.value)}
+        />
+        <button className="btn-with-icon" onClick={() => setDecomposePreview(decomposeLocally(decomposeText))}>
+          <Icon name="smart_toy" />
+          {t(lang, 'preview')}
+        </button>
+        {decomposePreview && (
+          <div className="decompose-preview">
+            {decomposePreview.length === 0 && <div className="muted">{t(lang, 'noCandidates')}</div>}
+            {decomposePreview.map((item, i) => (
+              <div key={i} className="decompose-item">
+                <input
+                  value={item.title}
+                  onChange={(e) => {
+                    const next = [...decomposePreview];
+                    next[i] = { ...next[i], title: e.target.value };
+                    setDecomposePreview(next);
+                  }}
+                />
+                <span className="muted">
+                  {item.estimateHours != null ? `${item.estimateHours}h` : '-'}
+                </span>
+                <button
+                  className="icon-btn"
+                  onClick={() =>
+                    setDecomposePreview(decomposePreview.filter((_, j) => j !== i))
+                  }
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+            ))}
+            {decomposePreview.length > 0 && (
+              <button
+                onClick={() => {
+                  createSubtasksBulk(
+                    task.id,
+                    decomposePreview.filter((x) => x.title.trim()),
+                  );
+                  setDecomposePreview(null);
+                  setDecomposeText('');
+                }}
+              >
+                {t(lang, 'createAll')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="detail-section">
         <strong>{t(lang, 'dependencies')}</strong>
         {predecessors.map((d) => (
           <div key={d.id} className="inline-row">
             <span>{t(lang, 'predecessor')}: {taskTitle(d.predecessorId)}</span>
-            <button className="icon-btn" onClick={() => deleteDependency(d.id)}>✕</button>
+            <button className="icon-btn" onClick={() => deleteDependency(d.id)}><Icon name="close" size={16} /></button>
           </div>
         ))}
         {successors.map((d) => (
           <div key={d.id} className="inline-row">
             <span>{t(lang, 'successor')}: {taskTitle(d.successorId)}</span>
-            <button className="icon-btn" onClick={() => deleteDependency(d.id)}>✕</button>
+            <button className="icon-btn" onClick={() => deleteDependency(d.id)}><Icon name="close" size={16} /></button>
           </div>
         ))}
         <div className="inline-form">
@@ -356,7 +418,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
       </div>
 
       <div className="detail-section">
-        <strong>{t(lang, 'reminders')}</strong>
+        <strong className="section-heading"><Icon name="alarm" size={16} />{t(lang, 'reminders')}</strong>
         {reminders.map((r) => (
           <div key={r.id} className="inline-form">
             <span>
@@ -371,7 +433,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
               {tf(lang, 'snoozeCount', { count: r.snoozeCount })}
             </small>}
             {r.status !== 'acknowledged' && <ReminderActions id={r.id} lang={lang} />}
-            <button className="icon-btn" aria-label={t(lang, 'delete')} onClick={() => deleteReminder(r.id)}>✕</button>
+            <button className="icon-btn" aria-label={t(lang, 'delete')} onClick={() => deleteReminder(r.id)}><Icon name="close" size={16} /></button>
           </div>
         ))}
         <div className="inline-form">
@@ -393,7 +455,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
       </div>
 
       <div className="detail-section">
-        <strong>{t(lang, 'linkedDocs')}</strong>
+        <strong className="section-heading"><Icon name="library_books" size={16} />{t(lang, 'linkedDocs')}</strong>
         {links.map((l) => {
           const doc = data.documents.find((d) => d.id === l.documentId);
           return (
@@ -401,7 +463,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
               <button className="link-btn" onClick={onOpenDoc}>
                 {doc?.title ?? t(lang, 'deletedItem')}
               </button>
-              <button className="icon-btn" onClick={() => unlinkDocTask(l.id)}>✕</button>
+              <button className="icon-btn" onClick={() => unlinkDocTask(l.id)}><Icon name="close" size={16} /></button>
             </div>
           );
         })}
@@ -427,7 +489,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
       </div>
 
       <div className="detail-section">
-        <strong>{t(lang, 'attachments')} ({attachments.length})</strong>
+        <strong className="section-heading"><Icon name="attach_file" size={16} />{t(lang, 'attachments')} ({attachments.length})</strong>
         {attachmentError && <div className="error-box" role="alert">{attachmentError}</div>}
         {attachments.length === 0 && (
           <div className="muted small">{t(lang, 'noAttachments')}</div>
@@ -450,7 +512,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
                   : ''}
               </span>
             </span>
-            <button onClick={() => downloadAttachment(a)}>{t(lang, 'download')}</button>
+            <button className="btn-with-icon" onClick={() => downloadAttachment(a)}><Icon name="download" size={16} />{t(lang, 'download')}</button>
             <button
               className="icon-btn danger"
               title={t(lang, 'delete')}
@@ -461,12 +523,13 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
                 }
               }}
             >
-              ✕
+              <Icon name="delete" size={16} />
             </button>
           </div>
         ))}
         <div className="inline-form">
-          <button onClick={() => fileInputRef.current?.click()}>
+          <button className="btn-with-icon" onClick={() => fileInputRef.current?.click()}>
+            <Icon name="attach_file" />
             {t(lang, 'addAttachment')}
           </button>
           <span className="muted small">{t(lang, 'attachmentLimitNote')}</span>
@@ -484,7 +547,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
       </div>
 
       <button
-        className="danger-btn"
+        className="danger-btn btn-with-icon"
         onClick={() => {
           if (window.confirm(tf(lang, 'confirmDeleteTaskWithSubtasks', { name: task.title }))) {
             deleteTask(task.id);
@@ -492,6 +555,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
           }
         }}
       >
+        <Icon name="delete" />
         {t(lang, 'delete')}
       </button>
     </aside>

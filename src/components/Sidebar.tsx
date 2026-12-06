@@ -11,6 +11,7 @@ import {
   updateProject,
 } from '../data/store';
 import type { Priority, SavedView } from '../types';
+import Icon from './Icon';
 
 interface Props {
   data: AppData;
@@ -98,42 +99,42 @@ export default function Sidebar({ data, ui, setUi }: Props) {
         className={isScope('home') && ui.view === 'dashboard' ? 'nav-item active' : 'nav-item'}
         onClick={() => go({ kind: 'home' }, 'dashboard')}
       >
-        {t(lang, 'home')}
+        <Icon name="home" />{t(lang, 'home')}
       </button>
       <button
         className={isScope('myTasks') ? 'nav-item active' : 'nav-item'}
         onClick={() => go({ kind: 'myTasks' }, 'table')}
       >
-        {t(lang, 'myTasks')}
+        <Icon name="assignment_turned_in" />{t(lang, 'myTasks')}
       </button>
       <button
         className={isScope('inbox') ? 'nav-item active' : 'nav-item'}
         onClick={() => go({ kind: 'inbox' }, 'table')}
       >
-        {t(lang, 'inbox')}
+        <Icon name="inbox" />{t(lang, 'inbox')}
       </button>
       <button
         className={ui.view === 'calendar' && isScope('all') ? 'nav-item active' : 'nav-item'}
         onClick={() => go({ kind: 'all' }, 'calendar')}
       >
-        {t(lang, 'calendar')}
+        <Icon name="calendar_month" />{t(lang, 'calendar')}
       </button>
       <button
         className={ui.view === 'gantt' && isScope('all') ? 'nav-item active' : 'nav-item'}
         onClick={() => go({ kind: 'all' }, 'gantt')}
       >
-        {t(lang, 'timeline')}
+        <Icon name="timeline" />{t(lang, 'timeline')}
       </button>
       <button
         className={ui.view === 'docs' ? 'nav-item active' : 'nav-item'}
         onClick={() => setUi({ view: 'docs', selectedTaskId: null })}
       >
-        {t(lang, 'docsHub')}
+        <Icon name="lightbulb" />{t(lang, 'docsHub')}
       </button>
 
       {favorites.length > 0 && (
         <>
-          <div className="sidebar-section">{t(lang, 'favorites')}</div>
+          <div className="sidebar-section"><Icon name="star" size={14} />{t(lang, 'favorites')}</div>
           {favorites.map((p) => (
             <button
               key={p.id}
@@ -141,13 +142,13 @@ export default function Sidebar({ data, ui, setUi }: Props) {
               onClick={() => go({ kind: 'project', projectId: p.id }, 'kanban')}
             >
               <span className="color-dot" style={{ background: p.color }} />
-              {p.name} ★
+              {p.name}<Icon name="star" size={14} />
             </button>
           ))}
         </>
       )}
 
-      <div className="sidebar-section">{t(lang, 'projects')}</div>
+      <div className="sidebar-section"><Icon name="folder" size={14} />{t(lang, 'projects')}</div>
       {projects.map((p) => (
         <div key={p.id} className="project-row">
           {editingId === p.id ? (
@@ -174,7 +175,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
                 title={t(lang, 'favorite')}
                 onClick={() => updateProject(p.id, { favorite: !p.favorite })}
               >
-                {p.favorite ? '★' : '☆'}
+                <Icon name={p.favorite ? 'star' : 'star_border'} />
               </button>
               <button
                 className="icon-btn danger"
@@ -187,7 +188,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
                   }
                 }}
               >
-                ✕
+                <Icon name="close" />
               </button>
               <button className="icon-btn" onClick={() => setEditingId(null)}>
                 {t(lang, 'close')}
@@ -201,7 +202,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
               >
                 <span className="color-dot" style={{ background: p.color }} />
                 {p.name}
-                {p.favorite ? ' ★' : ''}
+                {p.favorite ? <Icon name="star" size={14} /> : null}
               </button>
               <button
                 className="icon-btn"
@@ -211,7 +212,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
                   setEditName(p.name);
                 }}
               >
-                ✎
+                <Icon name="edit" size={16} />
               </button>
             </>
           )}
@@ -230,7 +231,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
       </div>
 
 
-      <div className="sidebar-section">{t(lang, 'savedViews')}</div>
+      <div className="sidebar-section"><Icon name="bookmark" size={14} />{t(lang, 'savedViews')}</div>
       {savedViews.map((v) => (
         <div key={v.id} className="project-row">
           {editingViewId === v.id ? (
@@ -256,7 +257,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
                   }
                 }}
               >
-                ✕
+                <Icon name="close" />
               </button>
               <button className="icon-btn" onClick={() => setEditingViewId(null)}>
                 {t(lang, 'close')}
@@ -265,6 +266,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
           ) : (
             <>
               <button className="nav-item grow" onClick={() => applySavedView(v)}>
+                <Icon name="bookmark" size={16} />
                 {v.name}
               </button>
               <button
@@ -275,7 +277,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
                   setEditViewName(v.name);
                 }}
               >
-                ✎
+                <Icon name="edit" size={16} />
               </button>
             </>
           )}
@@ -300,7 +302,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
         className={ui.view === 'settings' ? 'nav-item active' : 'nav-item'}
         onClick={() => setUi({ view: 'settings', selectedTaskId: null })}
       >
-        {t(lang, 'settings')}
+        <Icon name="settings" />{t(lang, 'settings')}
       </button>
     </nav>
   );

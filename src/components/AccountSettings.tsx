@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState } from 'react';
 import type { Language } from '../types';
 import { localeOf, t, tf } from '../i18n';
@@ -24,8 +25,8 @@ export default function AccountSettings({ lang }: Props) {
 
   if (sync.status === 'unconfigured') {
     return (
-      <section className="panel">
-        <h3>{t(lang, 'account')}</h3>
+      <section className="panel account-panel">
+        <h3 className="section-heading"><Icon name="account_circle" size={22} />{t(lang, 'account')}</h3>
         <p className="muted">{t(lang, 'syncUnconfigured')}</p>
       </section>
     );
@@ -54,8 +55,8 @@ export default function AccountSettings({ lang }: Props) {
           : t(lang, 'syncIdle');
 
   return (
-    <section className="panel">
-      <h3>{t(lang, 'account')}</h3>
+    <section className="panel account-panel">
+      <h3 className="section-heading"><Icon name="account_circle" size={22} />{t(lang, 'account')}</h3>
       {sync.email ? (
         <>
           <p role="status">{tf(lang, 'loggedInAs', { email: sync.email })}</p>
@@ -70,10 +71,12 @@ export default function AccountSettings({ lang }: Props) {
           </p>
           {sync.errorMessage && <p className="error-box" role="alert">{sync.errorMessage}</p>}
           <div className="inline-form">
-            <button disabled={busy || sync.status === 'syncing'} onClick={() => void syncNow()}>
+            <button className="btn-with-icon" disabled={busy || sync.status === 'syncing'} onClick={() => void syncNow()}>
+              <Icon name="sync" />
               {t(lang, 'syncNow')}
             </button>
-            <button disabled={busy} onClick={() => void run(async () => { await signOut(); return null; })}>
+            <button className="btn-with-icon" disabled={busy} onClick={() => void run(async () => { await signOut(); return null; })}>
+              <Icon name="logout" />
               {t(lang, 'signOut')}
             </button>
           </div>
@@ -101,9 +104,11 @@ export default function AccountSettings({ lang }: Props) {
           </label>
           <div className="inline-form">
             <button
+              className="btn-with-icon"
               disabled={busy || !email || !password}
               onClick={() => void run(() => signIn(email, password))}
             >
+              <Icon name="login" />
               {t(lang, 'signIn')}
             </button>
             <button
