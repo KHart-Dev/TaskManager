@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
 import type { AppData, Language, Theme } from '../types';
 import { t } from '../i18n';
-import { exportJson, importJson, updateSettings } from '../data/store';
+import { exportJson, importJson, updateSettings, waitForSave } from '../data/store';
+import { notificationPermission } from '../data/notifications';
 
 interface Props {
   data: AppData;
@@ -11,6 +13,17 @@ export default function SettingsView({ data }: Props) {
   const lang = data.settings.language;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
+  const [permission, setPermission] = useState<Awaited<ReturnType<typeof notificationPermission>>>();
+  useEffect(() => {
+    let active = true;
+    const refresh = () => { void notificationPermission().then((state) => { if (active) setPermission(state); }); };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => { active = false; window.removeEventListener('focus', refresh); };
+  }, []);
+  const permissionLabels = lang === 'ja'
+    ? { enabled: '許可', denied: '無効（アプリ内のみ）', browser: 'ブラウザ版（アプリ内のみ）', unavailable: '取得できません（アプリ内のみ）', unconfigured: 'Windows にアプリ別の設定がありません' }
+    : { enabled: 'Allowed', denied: 'Disabled (in-app only)', browser: 'Browser (in-app only)', unavailable: 'Unavailable (in-app only)', unconfigured: 'No per-app setting in Windows yet' };
 
   const download = () => {
     const blob = new Blob([exportJson()], { type: 'application/json' });
@@ -28,8 +41,11 @@ export default function SettingsView({ data }: Props) {
     if (!window.confirm('現在のデータをバックアップの内容で置き換えます。よろしいですか？')) {
       return;
     }
-    const ok = importJson(text);
-    setMessage(ok ? '復元しました。' : '復元に失敗しました。JSONの形式を確認してください。');
+    if (!importJson(text)) {
+      setMessage('復元に失敗しました。JSONの形式を確認してください。');
+      return;
+    }
+    setMessage(await waitForSave() ? '復元しました。' : '復元したデータを保存できませんでした。');
   };
 
   return (
@@ -59,6 +75,11 @@ export default function SettingsView({ data }: Props) {
       </section>
 
       <section className="panel">
+        <h3>{lang === 'ja' ? '通知権限' : 'Notification permission'}</h3>
+        <p role="status">{permission ? permissionLabels[permission] : (lang === 'ja' ? '確認中' : 'Checking')}</p>
+      </section>
+
+      <section className="panel">
         <h3>{t(lang, 'backup')}</h3>
         <div className="inline-form">
           <button onClick={download}>{t(lang, 'exportJson')}</button>
@@ -79,8 +100,9 @@ export default function SettingsView({ data }: Props) {
         </div>
         {message && <div className="muted">{message}</div>}
         <p className="muted small">
-          データはブラウザの localStorage に保存されます。将来 Tauri + SQLite
-          へ移行する際は、この JSON 形式を移行用フォーマットとして使えます。
+          {isTauri()
+            ? 'データはこの PC の SQLite に保存されます。Web 版の JSON バックアップを復元できます。'
+            : 'データはブラウザに保存されます。JSON バックアップは Windows 版に引き継げます。'}
         </p>
       </section>
 
@@ -88,11 +110,9 @@ export default function SettingsView({ data }: Props) {
         <h3>未実装の機能</h3>
         <ul className="plain-list">
           <li>AIプロバイダー接続（タスク分解はローカル簡易分解のみ）</li>
-          <li>リマインダーのOS通知（アプリ内通知のみ）</li>
           <li>添付ファイル管理</li>
           <li>右クリックメニュー／ショートカットの拡充</li>
           <li>ガントの自動再スケジュール</li>
-          <li>TauriによるWindowsデスクトップアプリ化</li>
         </ul>
       </section>
     </div>

@@ -65,7 +65,10 @@ export interface Reminder {
   id: Id;
   taskId: Id;
   remindAt: string; // ISO datetime
-  notified: boolean;
+  status: 'scheduled' | 'notified' | 'acknowledged';
+  acknowledgedAt: string | null;
+  snoozeCount: number;
+  missedWhileClosed: boolean;
 }
 
 export interface DocumentFolder {
@@ -119,7 +122,7 @@ export interface UserSettings {
 }
 
 export interface AppData {
-  version: 1;
+  version: 2;
   projects: Project[];
   tasks: Task[];
   statuses: TaskStatus[];
@@ -135,7 +138,7 @@ export interface AppData {
 
 export function emptyData(): AppData {
   return {
-    version: 1,
+    version: 2,
     projects: [],
     tasks: [],
     statuses: [],

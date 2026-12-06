@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Allows the local main window to save data and wait for pending saves before closing",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-destroy",
+    "allow-load-snapshot",
+    "allow-save-snapshot",
+    "allow-notification-permission",
+    "allow-show-reminder-notification"
+  ]
+}

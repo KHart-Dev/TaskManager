@@ -1,8 +1,9 @@
 // データアクセス層。
-// 現在は localStorage に永続化する。将来 Tauri + SQLite へ移行する際は、
-// このファイルの load/save と各操作を Rust コマンド呼び出しに差し替える想定。
+// Web 版は localStorage、Windows 版は Rust コマンド経由で SQLite に保存する。
 // UI コンポーネントはこのモジュール経由でのみデータに触れる。
 import { useSyncExternalStore } from 'react';
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   AppData,
   AppDocument,
@@ -18,30 +19,150 @@ import {
   emptyData,
 } from '../types';
 
-const STORAGE_KEY = 'lattice-data-v1';
-const LEGACY_STORAGE_KEY = 'taskmanager-data-v1'; // 旧名TaskManager時代のキー（移行用）
+const STORAGE_KEY = 'lattice-data-v2';
+const LEGACY_STORAGE_KEYS = ['lattice-data-v1', 'taskmanager-data-v1'];
+let webNeedsMigration = false;
 
-function load(): AppData {
+function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'>> & {
+  version?: number;
+  reminders?: unknown[];
+}): AppData {
+  const defaults = emptyData();
+  if (![1, 2].includes(parsed?.version ?? 0) || !Array.isArray(parsed.projects) || !Array.isArray(parsed.tasks)) {
+    throw new Error('Unsupported Lattice backup');
+  }
+  const snapshot = { ...defaults, ...parsed };
+  for (const key of Object.keys(defaults) as Array<keyof AppData>) {
+    if (Array.isArray(defaults[key]) && !Array.isArray(snapshot[key])) {
+      throw new Error(`Invalid collection: ${key}`);
+    }
+  }
+  if (!['light', 'dark'].includes(snapshot.settings?.theme) ||
+      !['ja', 'en'].includes(snapshot.settings?.language)) {
+    throw new Error('Invalid Lattice settings');
+  }
+  const reminders = snapshot.reminders.map((value): Reminder => {
+    const reminder = value as Partial<Reminder> & { notified?: boolean };
+    if (!reminder || typeof reminder.id !== 'string' || typeof reminder.taskId !== 'string' ||
+        typeof reminder.remindAt !== 'string' || !Number.isFinite(Date.parse(reminder.remindAt))) {
+      throw new Error('Invalid reminder');
+    }
+    const { id, taskId, remindAt, status, acknowledgedAt, snoozeCount, missedWhileClosed } = reminder;
+    if (parsed.version === 1 && typeof reminder.notified === 'boolean') {
+      return { id, taskId, remindAt, status: reminder.notified ? 'acknowledged' : 'scheduled',
+        acknowledgedAt: null, snoozeCount: 0, missedWhileClosed: false };
+    }
+    if ((status !== 'scheduled' && status !== 'notified' && status !== 'acknowledged') ||
+        (acknowledgedAt !== null && (typeof acknowledgedAt !== 'string' || !Number.isFinite(Date.parse(acknowledgedAt)))) ||
+        typeof snoozeCount !== 'number' || !Number.isSafeInteger(snoozeCount) || snoozeCount < 0 ||
+        typeof missedWhileClosed !== 'boolean') {
+      throw new Error('Invalid reminder state');
+    }
+    return { id, taskId, remindAt, status, acknowledgedAt, snoozeCount, missedWhileClosed };
+  });
+  const migrated: AppData = { ...snapshot, version: 2, reminders };
+  acknowledgeCompletedTaskReminders(migrated);
+  return migrated;
+}
+
+function loadWebData(): AppData {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
+    let raw = localStorage.getItem(STORAGE_KEY);
+    const legacy = raw === null;
+    if (legacy) {
+      for (const key of LEGACY_STORAGE_KEYS) {
+        raw = localStorage.getItem(key);
+        if (raw !== null) break;
+      }
+    }
     if (!raw) return emptyData();
-    const parsed = JSON.parse(raw) as AppData;
-    if (parsed.version !== 1) return emptyData();
-    return { ...emptyData(), ...parsed };
-  } catch {
+    const restored = readBackup(JSON.parse(raw));
+    webNeedsMigration = legacy;
+    return restored;
+  } catch (error) {
+    console.error('Failed to load data from localStorage', error);
     return emptyData();
   }
 }
 
-let data: AppData = load();
+const desktop = isTauri();
+let data: AppData = desktop ? emptyData() : loadWebData();
+let savedData = data;
+let revision = 0;
+let pendingSave: Promise<boolean> | undefined;
+let saveError = false;
 const listeners = new Set<() => void>();
 
+export async function initializeStore() {
+  if (!desktop) {
+    if (webNeedsMigration) persist();
+    return;
+  }
+  const snapshot = await invoke<{ revision: number; payload: AppData } | null>('load_snapshot');
+  if (snapshot) {
+    data = readBackup(snapshot.payload);
+    revision = snapshot.revision;
+    if (JSON.stringify(snapshot.payload) === JSON.stringify(data)) {
+      savedData = data;
+    } else {
+      await saveDesktopData();
+    }
+  }
+  await getCurrentWindow().onCloseRequested(async (event) => {
+    if (await saveDesktopData()) return;
+    const discard = window.confirm(data.settings.language === 'ja'
+      ? '変更を保存できませんでした。保存されていない変更を破棄して終了しますか？'
+      : 'Changes could not be saved. Close and discard unsaved changes?');
+    if (!discard) event.preventDefault();
+  });
+}
+
+function setSaveError(failed: boolean) {
+  if (saveError === failed) return;
+  saveError = failed;
+  listeners.forEach((listener) => listener());
+}
+
+function saveDesktopData(): Promise<boolean> {
+  pendingSave ??= Promise.resolve().then(async () => {
+    try {
+      while (savedData !== data) {
+        const payload = data;
+        revision = await invoke<number>('save_snapshot', { revision, payload });
+        savedData = payload;
+      }
+      setSaveError(false);
+      return true;
+    } catch (error) {
+      console.error('Failed to save data to SQLite', error);
+      setSaveError(true);
+      return false;
+    } finally {
+      pendingSave = undefined;
+    }
+  });
+  return pendingSave;
+}
+
+export function useSaveError(): boolean {
+  return useSyncExternalStore(subscribe, () => saveError);
+}
+
+export function waitForSave(): Promise<boolean> {
+  return pendingSave ?? Promise.resolve(!saveError);
+}
+
 function persist() {
+  if (desktop) {
+    void saveDesktopData();
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // 保存失敗（容量超過等）は握りつぶさずコンソールに出す。
-    console.error('Failed to persist data to localStorage');
+    setSaveError(false);
+  } catch (error) {
+    console.error('Failed to persist data to localStorage', error);
+    setSaveError(true);
   }
 }
 
@@ -71,6 +192,7 @@ export function getData(): AppData {
 function update(mutator: (draft: AppData) => void) {
   const draft: AppData = JSON.parse(JSON.stringify(data)) as AppData;
   mutator(draft);
+  acknowledgeCompletedTaskReminders(draft);
   data = draft;
   emit();
 }
@@ -394,8 +516,10 @@ export type { Milestone };
 // ---------- リマインダー（アプリ内通知のみ。OS通知は未実装） ----------
 
 export function createReminder(taskId: Id, remindAt: string) {
+  if (!data.tasks.some((task) => task.id === taskId) || !Number.isFinite(Date.parse(remindAt))) return;
   update((d) => {
-    d.reminders.push({ id: uid(), taskId, remindAt, notified: false });
+    d.reminders.push({ id: uid(), taskId, remindAt, status: 'scheduled',
+      acknowledgedAt: null, snoozeCount: 0, missedWhileClosed: false });
   });
 }
 
@@ -405,11 +529,63 @@ export function deleteReminder(id: Id) {
   });
 }
 
-export function markReminderNotified(id: Id) {
+export function acknowledgeReminder(id: Id) {
+  const reminder = data.reminders.find((r) => r.id === id);
+  if (!reminder || reminder.status === 'acknowledged') return;
   update((d) => {
     const r = d.reminders.find((x) => x.id === id);
-    if (r) r.notified = true;
+    if (r) {
+      r.status = 'acknowledged';
+      r.acknowledgedAt = now();
+    }
   });
+}
+
+export type Snooze = '10m' | '1h' | 'tomorrow';
+
+export function snoozeReminder(id: Id, delay: Snooze, current = new Date()) {
+  const reminder = data.reminders.find((r) => r.id === id);
+  if (!reminder || reminder.status === 'acknowledged') return;
+  const next = new Date(current);
+  if (delay === 'tomorrow') {
+    next.setDate(next.getDate() + 1);
+    next.setHours(9, 0, 0, 0);
+  } else {
+    next.setTime(current.getTime() + (delay === '10m' ? 10 : 60) * 60_000);
+  }
+  update((d) => {
+    const r = d.reminders.find((item) => item.id === id);
+    if (!r) return;
+    r.remindAt = next.toISOString();
+    r.status = 'scheduled';
+    r.snoozeCount += 1;
+    r.missedWhileClosed = false;
+  });
+}
+
+export function collectDueReminders(time: number, missedWhileClosed: boolean): Reminder[] {
+  const ids = new Set(data.reminders.filter((r) =>
+    r.status === 'scheduled' && Date.parse(r.remindAt) <= time).map((r) => r.id));
+  if (!ids.size) return [];
+  update((d) => {
+    for (const reminder of d.reminders) {
+      if (!ids.has(reminder.id)) continue;
+      reminder.status = 'notified';
+      reminder.missedWhileClosed = missedWhileClosed;
+    }
+  });
+  return data.reminders.filter((r) => ids.has(r.id) && r.status === 'notified');
+}
+
+function acknowledgeCompletedTaskReminders(draft: AppData) {
+  if (!draft.reminders.some((r) => r.status === 'scheduled')) return;
+  const doneStatuses = new Set(draft.statuses.filter((status) => status.isDone).map((status) => status.id));
+  const doneTasks = new Set(draft.tasks.filter((task) => doneStatuses.has(task.statusId)).map((task) => task.id));
+  for (const reminder of draft.reminders) {
+    if (reminder.status !== 'scheduled' || !doneTasks.has(reminder.taskId)) continue;
+    reminder.status = 'acknowledged';
+    reminder.acknowledgedAt = now();
+  }
 }
 
 export type { Reminder };
@@ -505,11 +681,7 @@ export function exportJson(): string {
 /** JSON バックアップから復元する。形式が不正なら false。 */
 export function importJson(json: string): boolean {
   try {
-    const parsed = JSON.parse(json) as AppData;
-    if (parsed.version !== 1 || !Array.isArray(parsed.projects) || !Array.isArray(parsed.tasks)) {
-      return false;
-    }
-    data = { ...emptyData(), ...parsed };
+    data = readBackup(JSON.parse(json));
     emit();
     return true;
   } catch {

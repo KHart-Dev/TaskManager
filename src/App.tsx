@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useData } from './data/store';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getData, useData, useSaveError } from './data/store';
+import { useReminderNotifications } from './data/notifications';
 import { applyFilterSort, projectName, scopedTasks, statusName } from './data/selectors';
 import type { UiState } from './uiState';
 import { t } from './i18n';
@@ -17,6 +18,9 @@ import SettingsView from './views/SettingsView';
 
 export default function App() {
   const data = useData();
+  const saveError = useSaveError();
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notificationFailure, setNotificationFailure] = useState(false);
   const [ui, setUiState] = useState<UiState>({
     scope: { kind: 'home' },
     view: 'dashboard',
@@ -28,6 +32,22 @@ export default function App() {
   });
   const setUi = (patch: Partial<UiState>) =>
     setUiState((prev) => ({ ...prev, ...patch }));
+
+  const openReminderTask = useCallback((id: string | null) => {
+    const snapshot = getData();
+    const task = snapshot.tasks.find((item) => item.id === id);
+    if (task && snapshot.projects.some((project) => project.id === task.projectId)) {
+      setUiState((previous) => ({ ...previous,
+        scope: { kind: 'project', projectId: task.projectId },
+        selectedTaskId: task.id,
+      }));
+      setShowNotifications(false);
+    } else {
+      setShowNotifications(true);
+    }
+  }, []);
+  const reportNotificationFailure = useCallback(() => setNotificationFailure(true), []);
+  useReminderNotifications(openReminderTask, reportNotificationFailure);
 
   useEffect(() => {
     document.documentElement.dataset.theme = data.settings.theme;
@@ -158,7 +178,16 @@ export default function App() {
     <div className="app">
       <Sidebar data={data} ui={ui} setUi={setUi} />
       <div className="main-column">
-        <Toolbar data={data} ui={ui} setUi={setUi} />
+        <Toolbar data={data} ui={ui} setUi={setUi} showNotifications={showNotifications}
+          onToggleNotifications={() => setShowNotifications((visible) => !visible)}
+          onOpenReminder={openReminderTask} notificationFailure={notificationFailure} />
+        {saveError && (
+          <p className="error-box" role="alert">
+            {lang === 'ja'
+              ? '変更を保存できません。設定から JSON バックアップを書き出せます。'
+              : 'Changes could not be saved. You can export a JSON backup from Settings.'}
+          </p>
+        )}
         <main className="main-area">{renderView()}</main>
       </div>
       {ui.selectedTaskId && (
