@@ -40,6 +40,8 @@ test('old backups, offline recovery, snoozing, and automatic acknowledgement', a
     assert.ok(store.getData().reminders[1].acknowledgedAt);
 
     store.createReminder(taskId, time.toISOString());
+    assert.equal(store.collectDueReminders(time.getTime(), false).length, 1);
+    store.createReminder(taskId, time.toISOString());
     const done = store.getData().statuses.find((status) => status.isDone);
     assert.ok(done);
     store.moveTask(taskId, done.id, null);

@@ -11,6 +11,7 @@
     "allow-load-snapshot",
     "allow-save-snapshot",
     "allow-notification-permission",
-    "allow-show-reminder-notification"
+    "allow-show-reminder-notification",
+    "allow-take-reminder-activations"
   ]
 }
