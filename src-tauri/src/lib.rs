@@ -36,8 +36,29 @@ fn open_database(dir: &Path) -> Result<Connection, Box<dyn Error>> {
         ) STRICT;
         CREATE TABLE IF NOT EXISTS reminder_toasts (
             token TEXT PRIMARY KEY,
-            target TEXT NOT NULL CHECK (json_valid(target))
+            target TEXT NOT NULL CHECK (json_valid(target)),
+            issued_at INTEGER NOT NULL DEFAULT (unixepoch())
         ) STRICT;",
+    )?;
+    let has_issued_at = |db: &Connection| {
+        db.query_row(
+            "SELECT EXISTS (SELECT 1 FROM pragma_table_info('reminder_toasts') WHERE name = 'issued_at')",
+            [],
+            |row| row.get::<_, bool>(0),
+        )
+    };
+    if !has_issued_at(&db)? {
+        let migration = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if !has_issued_at(&migration)? {
+            migration.execute_batch(
+                "ALTER TABLE reminder_toasts ADD COLUMN issued_at INTEGER NOT NULL DEFAULT 0;
+                 UPDATE reminder_toasts SET issued_at = unixepoch();",
+            )?;
+        }
+        migration.commit()?;
+    }
+    db.execute_batch(
+        "CREATE INDEX IF NOT EXISTS reminder_toasts_issued_at ON reminder_toasts (issued_at);",
     )?;
     let legacy = dir.join("taskmanager.sqlite3");
     if legacy.try_exists()? && !has_snapshot(&db)? {
@@ -56,6 +77,13 @@ fn open_database(dir: &Path) -> Result<Connection, Box<dyn Error>> {
         migration.commit()?;
     }
     Ok(db)
+}
+
+fn prune_reminder_toasts(db: &Connection) -> rusqlite::Result<usize> {
+    db.execute(
+        "DELETE FROM reminder_toasts WHERE issued_at <= unixepoch('now', '-90 days')",
+        [],
+    )
 }
 
 fn has_snapshot(db: &Connection) -> rusqlite::Result<bool> {
@@ -159,6 +187,17 @@ pub fn run() {
         .manage(notifications::NotificationState::default())
         .setup(|app| {
             notifications::queue_startup_activation(app.handle());
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                loop {
+                    if let Err(error) = database(&handle).and_then(|db| {
+                        prune_reminder_toasts(&db).map_err(|error| error.to_string())
+                    }) {
+                        eprintln!("Could not prune old Lattice notifications: {error}");
+                    }
+                    std::thread::sleep(Duration::from_secs(86_400));
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -202,6 +241,36 @@ mod tests {
             "folders": [], "documents": [], "docTaskLinks": [],
             "settings": { "theme": "light", "language": "ja" }
         })
+    }
+
+    #[test]
+    fn prunes_expired_toasts_and_preserves_legacy_entries() {
+        let dir = test_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("lattice.sqlite3");
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch(
+            "CREATE TABLE reminder_toasts (token TEXT PRIMARY KEY, target TEXT NOT NULL);
+             INSERT INTO reminder_toasts VALUES ('legacy', '{}');",
+        )
+        .unwrap();
+        drop(old);
+        let db = open_database(&dir).unwrap();
+        db.execute_batch(
+            "INSERT INTO reminder_toasts VALUES ('expired', '{}', unixepoch('now', '-90 days'));
+             INSERT INTO reminder_toasts VALUES ('recent', '{}', unixepoch('now', '-89 days'));",
+        )
+        .unwrap();
+        assert_eq!(prune_reminder_toasts(&db).unwrap(), 1);
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM reminder_toasts", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            2
+        );
+        drop(db);
+        fs::remove_file(path).unwrap();
+        fs::remove_dir(dir).unwrap();
     }
 
     #[test]

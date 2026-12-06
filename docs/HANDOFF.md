@@ -3,7 +3,7 @@
 ## 現在の担当範囲
 
 - Muse：Web 版の実装・改善、UI/UX 設計、設計ドキュメント管理、コードレビュー。
-- Codex：H-001・H-002 の PR #6 はレビュー完了・マージ済み。レビュー指摘の修正は `feature/codex-notification-review` に分離した。
+- Codex：H-001・H-002 は完了。PR #7 のレビューとマージを確認済み。Issue #8 の通知データ保守は `feature/codex-toast-retention` で担当。
 
 同一ファイルや同一機能を両者が同時に編集しない。担当範囲を変更したら本ファイルへ記録する。
 
