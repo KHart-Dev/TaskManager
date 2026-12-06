@@ -83,6 +83,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
         </div>
         <div className="toolbar-spacer" />
         <input
+          id="global-search-input"
           className="search-input"
           placeholder={t(lang, 'search')}
           value={ui.searchQuery}
@@ -121,6 +122,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
       </div>
       <div className="toolbar-row">
         <input
+          id="task-add-input"
           placeholder={t(lang, 'addTask')}
           value={newTaskTitle}
           onChange={(e) => setNewTaskTitle(e.target.value)}
@@ -157,6 +159,36 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           <option value="medium">{t(lang, 'priorityMedium')}</option>
           <option value="low">{t(lang, 'priorityLow')}</option>
         </select>
+        {data.tags.length > 0 && (
+          <select
+            value={ui.filterTagId ?? ''}
+            onChange={(e) => setUi({ filterTagId: e.target.value || null })}
+            title={t(lang, 'filterTag')}
+          >
+            <option value="">{t(lang, 'filterTag')}: {t(lang, 'allProjects')}</option>
+            {data.tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <label className="muted small">
+          {t(lang, 'dueFrom')}
+          <input
+            type="date"
+            value={ui.dueFrom ?? ''}
+            onChange={(e) => setUi({ dueFrom: e.target.value || null })}
+          />
+        </label>
+        <label className="muted small">
+          {t(lang, 'dueTo')}
+          <input
+            type="date"
+            value={ui.dueTo ?? ''}
+            onChange={(e) => setUi({ dueTo: e.target.value || null })}
+          />
+        </label>
         <select
           value={ui.sortKey}
           onChange={(e) => setUi({ sortKey: e.target.value as UiState['sortKey'] })}

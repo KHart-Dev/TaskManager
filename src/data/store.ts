@@ -13,6 +13,7 @@ import {
   Priority,
   Project,
   Reminder,
+  SavedView,
   Tag,
   Task,
   TaskStatus,
@@ -32,6 +33,7 @@ function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'>> & {
     throw new Error('Unsupported Lattice backup');
   }
   const snapshot = { ...defaults, ...parsed };
+  if (!Array.isArray(snapshot.savedViews)) snapshot.savedViews = [];
   for (const key of Object.keys(defaults) as Array<keyof AppData>) {
     if (Array.isArray(defaults[key]) && !Array.isArray(snapshot[key])) {
       throw new Error(`Invalid collection: ${key}`);
@@ -60,7 +62,25 @@ function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'>> & {
     }
     return { id, taskId, remindAt, status, acknowledgedAt, snoozeCount, missedWhileClosed };
   });
-  const migrated: AppData = { ...snapshot, version: 2, reminders };
+  // 旧データには savedViews / settings.autoReschedule が無い場合があるため補完する。
+  const savedViews = (Array.isArray(snapshot.savedViews) ? snapshot.savedViews : [])
+    .filter((v): v is SavedView =>
+      !!v && typeof v.id === 'string' && typeof v.name === 'string' &&
+      typeof v.view === 'string' && typeof v.scopeKind === 'string')
+    .map((v) => ({
+      id: v.id, name: v.name, scopeKind: v.scopeKind,
+      projectId: v.projectId ?? null, view: v.view,
+      filterStatusId: v.filterStatusId ?? null,
+      filterPriority: v.filterPriority ?? null,
+      filterTagId: v.filterTagId ?? null,
+      dueFrom: v.dueFrom ?? null, dueTo: v.dueTo ?? null,
+      sortKey: v.sortKey ?? 'sortOrder',
+      sortOrder: typeof v.sortOrder === 'number' ? v.sortOrder : 0,
+      createdAt: typeof v.createdAt === 'string' ? v.createdAt : '',
+    }));
+  const settings = { ...snapshot.settings };
+  if (typeof settings.autoReschedule !== 'boolean') settings.autoReschedule = true;
+  const migrated: AppData = { ...snapshot, version: 2, reminders, savedViews, settings };
   acknowledgeCompletedTaskReminders(migrated);
   return migrated;
 }
@@ -348,6 +368,34 @@ export function createTask(input: NewTaskInput): Id {
   return id;
 }
 
+/**
+ * タスクを複製する。同じプロジェクト・親・ステータス・優先度・日程・進捗・
+ * 見積もり・タグを引き継ぎ、タイトル末尾に suffix を付ける。
+ * サブタスク・依存関係・リマインダーは複製しない。対象がなければ null。
+ */
+export function duplicateTask(id: Id, suffix: string): Id | null {
+  const source = data.tasks.find((t) => t.id === id);
+  if (!source) return null;
+  const newId = uid();
+  update((d) => {
+    const original = d.tasks.find((t) => t.id === id);
+    if (!original) return;
+    const siblings = d.tasks.filter(
+      (t) => t.projectId === original.projectId && t.parentId === original.parentId,
+    );
+    d.tasks.push({
+      ...original,
+      id: newId,
+      title: `${original.title}${suffix}`,
+      tagIds: [...original.tagIds],
+      sortOrder: siblings.length,
+      createdAt: now(),
+      updatedAt: now(),
+    });
+  });
+  return newId;
+}
+
 /** 自分自身と子孫のID集合。親子循環防止に使う。 */
 export function selfAndDescendantIds(tasks: Task[], rootId: Id): Set<Id> {
   const result = new Set<Id>([rootId]);
@@ -373,11 +421,13 @@ export function updateTask(id: Id, patch: Partial<Task>): boolean {
     const forbidden = selfAndDescendantIds(data.tasks, id);
     if (forbidden.has(patch.parentId)) return false;
   }
+  const dateChanged = patch.startDate !== undefined || patch.dueDate !== undefined;
   update((d) => {
     const t = d.tasks.find((x) => x.id === id);
     if (!t) return;
     Object.assign(t, patch);
     t.updatedAt = now();
+    if (dateChanged && autoRescheduleEnabled(d)) propagateReschedule(d, id);
   });
   return true;
 }
@@ -426,6 +476,70 @@ export function moveTask(taskId: Id, statusId: Id, beforeTaskId: Id | null) {
   });
 }
 
+
+// ---------- 自動再スケジュール（依存関係 FS） ----------
+
+const DAY_MS = 24 * 3600 * 1000;
+
+function parseDay(s: string): number {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
+function formatDay(ms: number): string {
+  const d = new Date(ms);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/**
+ * rootId の後続タスクへ日程を伝播する（FS: 先行の期限日の翌日以降に後続開始）。
+ * 後続の開始日が先行の期限日以前なら、開始日を期限日の翌日へ移動し、
+ * 期間（開始〜期限）を保って期限もずらす。連鎖的に伝播する。
+ * 日付未設定のタスクは対象外。rootId 自身（手動変更したタスク）は動かさない。
+ * 循環依存は addDependency で防止済みだが、念のため反復回数に上限を設ける。
+ */
+function propagateReschedule(d: AppData, rootId: Id) {
+  const byId = new Map(d.tasks.map((t) => [t.id, t]));
+  // root から到達可能な後続だけを対象にする
+  const reachable = new Set<Id>();
+  const stack: Id[] = [rootId];
+  while (stack.length > 0) {
+    const current = stack.pop() as Id;
+    for (const dep of d.dependencies) {
+      if (dep.predecessorId === current && !reachable.has(dep.successorId)) {
+        reachable.add(dep.successorId);
+        stack.push(dep.successorId);
+      }
+    }
+  }
+  reachable.delete(rootId);
+  if (reachable.size === 0) return;
+  for (let iter = 0; iter <= reachable.size; iter++) {
+    let changed = false;
+    for (const dep of d.dependencies) {
+      if (!reachable.has(dep.successorId)) continue;
+      const pred = byId.get(dep.predecessorId);
+      const succ = byId.get(dep.successorId);
+      if (!pred?.dueDate || !succ?.startDate) continue;
+      const earliestStart = parseDay(pred.dueDate) + DAY_MS;
+      const start = parseDay(succ.startDate);
+      if (start >= earliestStart) continue;
+      const shift = earliestStart - start;
+      succ.startDate = formatDay(start + shift);
+      if (succ.dueDate) succ.dueDate = formatDay(parseDay(succ.dueDate) + shift);
+      succ.updatedAt = now();
+      changed = true;
+    }
+    if (!changed) break;
+  }
+}
+
+function autoRescheduleEnabled(d: AppData): boolean {
+  return d.settings.autoReschedule !== false;
+}
+
 // ---------- 依存関係 ----------
 
 /** 依存追加で循環が生じるか（successor から predecessor へ到達できるか）。 */
@@ -464,6 +578,7 @@ export function addDependency(predecessorId: Id, successorId: Id): boolean {
   }
   update((d) => {
     d.dependencies.push({ id: uid(), predecessorId, successorId });
+    if (autoRescheduleEnabled(d)) propagateReschedule(d, predecessorId);
   });
   return true;
 }
@@ -663,6 +778,34 @@ export function unlinkDocTask(linkId: Id) {
     d.docTaskLinks = d.docTaskLinks.filter((l) => l.id !== linkId);
   });
 }
+
+
+// ---------- 保存済みビュー ----------
+
+export type NewSavedView = Omit<SavedView, 'id' | 'sortOrder' | 'createdAt'>;
+
+export function createSavedView(input: NewSavedView): Id {
+  const id = uid();
+  update((d) => {
+    d.savedViews.push({ ...input, id, sortOrder: d.savedViews.length, createdAt: now() });
+  });
+  return id;
+}
+
+export function renameSavedView(id: Id, name: string) {
+  update((d) => {
+    const v = d.savedViews.find((x) => x.id === id);
+    if (v && name.trim()) v.name = name.trim();
+  });
+}
+
+export function deleteSavedView(id: Id) {
+  update((d) => {
+    d.savedViews = d.savedViews.filter((v) => v.id !== id);
+  });
+}
+
+export type { SavedView };
 
 // ---------- 設定 ----------
 

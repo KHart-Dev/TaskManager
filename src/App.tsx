@@ -7,6 +7,8 @@ import { t } from './i18n';
 import Sidebar from './components/Sidebar';
 import Toolbar from './components/Toolbar';
 import DetailPanel from './components/DetailPanel';
+import ShortcutHelp from './components/ShortcutHelp';
+import type { ViewKey } from './uiState';
 import Dashboard from './views/Dashboard';
 import Kanban from './views/Kanban';
 import TreeView from './views/TreeView';
@@ -21,6 +23,7 @@ export default function App() {
   const saveError = useSaveError();
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationFailure, setNotificationFailure] = useState(false);
+  const [showShortcutHelp, setShowShortcutHelp] = useState(false);
   const [ui, setUiState] = useState<UiState>({
     scope: { kind: 'home' },
     view: 'dashboard',
@@ -28,6 +31,9 @@ export default function App() {
     searchQuery: '',
     filterStatusId: null,
     filterPriority: null,
+    filterTagId: null,
+    dueFrom: null,
+    dueTo: null,
     sortKey: 'sortOrder',
   });
   const setUi = (patch: Partial<UiState>) =>
@@ -52,6 +58,51 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = data.settings.theme;
   }, [data.settings.theme]);
+
+
+  // キーボードショートカット。入力欄にフォーカスがあるときは無効化する。
+  // Esc はコンテキストメニューが開いていればそちらが先に処理する（キャプチャ段階）。
+  useEffect(() => {
+    const viewKeys: ViewKey[] = ['dashboard', 'kanban', 'tree', 'table', 'gantt', 'calendar'];
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const editing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target?.isContentEditable ?? false);
+      if (event.key === 'Escape') {
+        if (showShortcutHelp) {
+          setShowShortcutHelp(false);
+        } else if (!editing) {
+          setUiState((prev) => ({ ...prev, selectedTaskId: null }));
+        }
+        return;
+      }
+      if (editing) return;
+      if (event.key === 'n') {
+        const input = document.getElementById('task-add-input') as HTMLInputElement | null;
+        if (input && !input.disabled) {
+          event.preventDefault();
+          input.focus();
+        }
+      } else if (event.key === '/') {
+        const input = document.getElementById('global-search-input') as HTMLInputElement | null;
+        if (input) {
+          event.preventDefault();
+          input.focus();
+          input.select();
+        }
+      } else if (event.key >= '1' && event.key <= '6') {
+        setUiState((prev) => ({ ...prev, view: viewKeys[Number(event.key) - 1] }));
+      } else if (event.key === '?') {
+        setShowShortcutHelp((visible) => !visible);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showShortcutHelp]);
 
   const lang = data.settings.language;
   const currentProjectId =
@@ -190,6 +241,9 @@ export default function App() {
         )}
         <main className="main-area">{renderView()}</main>
       </div>
+      {showShortcutHelp && (
+        <ShortcutHelp lang={lang} onClose={() => setShowShortcutHelp(false)} />
+      )}
       {ui.selectedTaskId && (
         <DetailPanel
           data={data}

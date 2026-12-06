@@ -3,12 +3,13 @@ import type { AppData, Id, Task } from '../types';
 import { t } from '../i18n';
 import { createTask } from '../data/store';
 import { PRIORITY_COLORS, statusName } from '../data/selectors';
+import { useTaskContextMenu } from '../components/TaskContextMenu';
 
 interface Props {
   data: AppData;
   projectId: Id | null;
   tasks: Task[];
-  onSelectTask: (id: Id) => void;
+  onSelectTask: (id: Id | null) => void;
 }
 
 const PRIORITY_LABEL_KEY = {
@@ -23,6 +24,7 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
   const [collapsed, setCollapsed] = useState<Set<Id>>(new Set());
   const [addingTo, setAddingTo] = useState<Id | null>(null);
   const [newTitle, setNewTitle] = useState('');
+  const contextMenu = useTaskContextMenu(data, onSelectTask);
 
   if (!projectId) {
     return <div className="view muted">{t(lang, 'selectProject')}</div>;
@@ -47,7 +49,11 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
     const isCollapsed = collapsed.has(task.id);
     return (
       <div key={task.id}>
-        <div className="tree-row" style={{ paddingLeft: depth * 20 }}>
+        <div
+          className="tree-row"
+          style={{ paddingLeft: depth * 20 }}
+          onContextMenu={(e) => contextMenu.open(e, task)}
+        >
           {children.length > 0 ? (
             <button className="icon-btn" onClick={() => toggle(task.id)}>
               {isCollapsed ? '▶' : '▼'}
@@ -114,6 +120,7 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
     <div className="view">
       {roots.length === 0 && <div className="muted">{t(lang, 'noTasks')}</div>}
       {roots.map((task) => renderTask(task, 0))}
+      {contextMenu.element}
     </div>
   );
 }
