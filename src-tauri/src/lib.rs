@@ -7,6 +7,9 @@ use tauri::{AppHandle, Manager};
 #[cfg(windows)]
 mod notifications;
 
+#[cfg(windows)]
+mod ai;
+
 #[derive(Serialize)]
 struct Snapshot {
     revision: i64,
@@ -164,6 +167,10 @@ pub fn run() {
             notifications::notification_permission,
             notifications::show_reminder_notification,
             notifications::take_reminder_activations,
+            ai::ai_settings,
+            ai::save_ai_settings,
+            ai::clear_ai_settings,
+            ai::ai_request,
         ]);
     #[cfg(not(windows))]
     let builder = builder.invoke_handler(tauri::generate_handler![load_snapshot, save_snapshot]);

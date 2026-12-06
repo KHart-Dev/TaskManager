@@ -22,7 +22,7 @@
 - Attachment：添付ファイル（未実装）。
 - SavedView：保存済みビュー（フィルター／ソート条件）。
 - UserSettings：テーマ、言語などのユーザー設定。
-- AIProviderSettings：AI 接続設定（未実装。資格情報の安全な管理は Codex レビュー対象）。
+- AI 接続設定とキーは Windows 資格情報マネージャーの Lattice 専用エントリーに保存する。SQLite スナップショット、localStorage、JSON バックアップには含めない。
 
 ドキュメントとタスクは双方向にリンクできる（doc_task_links）。
 

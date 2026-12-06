@@ -12,6 +12,10 @@
     "allow-save-snapshot",
     "allow-notification-permission",
     "allow-show-reminder-notification",
-    "allow-take-reminder-activations"
+    "allow-take-reminder-activations",
+    "allow-ai-settings",
+    "allow-save-ai-settings",
+    "allow-clear-ai-settings",
+    "allow-ai-request"
   ]
 }

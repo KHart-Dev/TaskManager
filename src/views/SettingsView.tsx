@@ -4,6 +4,7 @@ import type { AppData, Language, Theme } from '../types';
 import { t } from '../i18n';
 import { exportJson, importJson, updateSettings, waitForSave } from '../data/store';
 import { notificationPermission } from '../data/notifications';
+import AiSettings from '../components/AiSettings';
 
 interface Props {
   data: AppData;
@@ -116,12 +117,7 @@ export default function SettingsView({ data }: Props) {
         </p>
       </section>
 
-      <section className="panel">
-        <h3>{t(lang, 'notImplemented')}</h3>
-        <ul className="plain-list">
-          <li>{t(lang, 'aiNotConnected')}</li>
-        </ul>
-      </section>
+      <AiSettings lang={lang} />
     </div>
   );
 }
