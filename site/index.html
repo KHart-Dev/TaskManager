@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Lattice — 個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ。Windows版インストーラーとブラウザ版を提供。" />
+    <title>Lattice — 個人開発者向けタスク・プロジェクト・ナレッジ管理</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --bg-subtle: #f6f7f9;
+        --border: #d6dae1;
+        --text: #1a1d23;
+        --text-muted: #646c7a;
+        --accent: #2563eb;
+        --accent-bg: #e3ecfd;
+        --on-accent: #ffffff;
+        --warn-bg: #fdf3e3;
+        --warn-border: #e5c07b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16181d;
+          --bg-subtle: #1e2128;
+          --border: #363c47;
+          --text: #e6e8ec;
+          --text-muted: #9aa3b2;
+          --accent: #5b8cff;
+          --accent-bg: #22304f;
+          --on-accent: #10131a;
+          --warn-bg: #2e2a1c;
+          --warn-border: #8a6d2f;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+        font-size: 15px;
+        line-height: 1.7;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px 64px; }
+      header { padding: 56px 0 8px; }
+      h1 { font-size: 40px; margin: 0; letter-spacing: 0.02em; }
+      .tagline { color: var(--text-muted); font-size: 17px; margin: 8px 0 0; }
+      h2 {
+        font-size: 20px;
+        margin: 44px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      p { margin: 10px 0; }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 8px; }
+      .btn {
+        display: inline-block;
+        padding: 10px 22px;
+        border: 1px solid var(--accent);
+        border-radius: 6px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .btn.secondary { background: var(--bg); color: var(--accent); }
+      .btn:hover { opacity: 0.88; }
+      .note { color: var(--text-muted); font-size: 13.5px; }
+      .warn {
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin: 16px 0;
+        font-size: 14px;
+      }
+      .warn p { margin: 4px 0; }
+      .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+        padding: 0;
+        list-style: none;
+      }
+      .features li {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 14px 16px;
+      }
+      .features strong { display: block; margin-bottom: 4px; }
+      .features span { color: var(--text-muted); font-size: 13.5px; }
+      table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+      th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+      th { background: var(--bg-subtle); white-space: nowrap; }
+      ul.plain { padding-left: 22px; }
+      ul.plain li { margin: 6px 0; }
+      a { color: var(--accent); }
+      footer {
+        margin-top: 56px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+      @media (max-width: 560px) {
+        h1 { font-size: 32px; }
+        header { padding-top: 36px; }
+        .btn { flex: 1 1 100%; text-align: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Lattice</h1>
+        <p class="tagline">個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ</p>
+        <p>
+          情報収集から計画立案、実装タスクの分解、進捗管理までを一元化する開発ワークスペースです。
+          カンバン・ツリー・テーブル・ガント・カレンダーの全ビューが同じタスクデータを共有し、
+          ゲーム開発やソフトウェア開発の長期ロードマップ管理に向いています。
+        </p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest">Windows版をダウンロード</a>
+          <a class="btn secondary" href="./app/">ブラウザで使う</a>
+        </div>
+        <p class="note">Windows版はインストーラー（NSIS）形式です。ブラウザ版はインストール不要で、スマートフォンからも利用できます。</p>
+      </header>
+
+      <h2>主な機能</h2>
+      <ul class="features">
+        <li><strong>5つのビュー</strong><span>カンバン／ツリー／テーブル／ガント／カレンダー。全ビューが同一データを共有し、ドラッグ＆ドロップや列ソートに対応。</span></li>
+        <li><strong>多階層サブタスク</strong><span>タスクを何階層でも分解でき、親子の循環参照は防止されます。カスタムステータス・優先度・タグ・見積もり・進捗も管理可能。</span></li>
+        <li><strong>依存関係と自動再スケジュール</strong><span>先行・後続タスクの依存を設定でき、先行タスクの日程変更は後続へ自動で伝播します（オン/オフ可）。</span></li>
+        <li><strong>リマインダー通知</strong><span>Windows版はOS通知に対応。通知から詳細表示・確認済み・10分延期ができ、不在中の分は次回起動時にまとめて復元されます。</span></li>
+        <li><strong>情報・アイデアハブ</strong><span>フォルダ管理、Markdown／HTML編集とプレビュー、ドキュメントとタスクの双方向リンク。</span></li>
+        <li><strong>AIタスク分解</strong><span>タスクをサブタスク候補へ分解し、プレビュー確認後に一括作成。Windows版ではAIプロバイダー接続にも対応します。</span></li>
+        <li><strong>添付ファイル</strong><span>タスクにファイルを添付でき、画像はサムネイル表示。上限は1ファイル5MB・合計20MBです。</span></li>
+        <li><strong>SavedView（保存済みビュー）</strong><span>フィルター・ソート・表示ビューの組み合わせを名前付きで保存し、ワンクリックで適用できます。</span></li>
+        <li><strong>右クリックメニュー／ショートカット</strong><span>タスクの右クリック操作と、n（追加）・/（検索）・1〜6（ビュー切替）などのキーボードショートカット。</span></li>
+        <li><strong>その他</strong><span>ダッシュボード、グローバル検索、マイルストーン、JSONバックアップ・復元、ダーク/ライト、日本語/英語切替。</span></li>
+      </ul>
+
+      <h2>Windows版について</h2>
+      <p>
+        ダウンロードボタンから GitHub Releases の最新版インストーラーを取得できます。
+        データはPC内の SQLite に保存され、再起動後も保持されます。
+        インストール時はスタートメニューのショートカットを作成してください（Windows通知の利用に必要です）。
+      </p>
+      <div class="warn">
+        <p><strong>SmartScreen警告について</strong></p>
+        <p>
+          インストーラーは未署名のため、初回実行時に「WindowsによってPCが保護されました」という警告が表示される場合があります。
+          「詳細情報」をクリックし、「実行」を選ぶとインストールを続けられます。
+        </p>
+      </div>
+
+      <h2>ブラウザ版について</h2>
+      <p>
+        「ブラウザで使う」から、インストールなしでそのまま利用できます。スマートフォンのブラウザでも開けます。
+      </p>
+      <ul class="plain">
+        <li>データはお使いのブラウザ内（localStorage）に保存されます。<strong>Windows版とは自動で同期しません。</strong>移行する場合はJSONバックアップの書き出し／復元を使ってください。</li>
+        <li>ブラウザのサイトデータを削除するとデータも消えるため、定期的なJSONバックアップをおすすめします。</li>
+        <li>OS通知とAIプロバイダー接続はWindows版のみの機能です。ブラウザ版ではアプリ内通知とローカル簡易分解が使えます。</li>
+      </ul>
+
+      <h2>動作環境</h2>
+      <table>
+        <tr><th>Windows版</th><td>Windows 10 / 11（x64）。インストーラーは未署名です。</td></tr>
+        <tr><th>ブラウザ版</th><td>最新の Chrome / Edge / Firefox / Safari など。スマートフォンのブラウザでも利用できます。</td></tr>
+      </table>
+
+      <h2>既知の制約</h2>
+      <ul class="plain">
+        <li>アプリ完全終了中の定刻通知は対象外です（起動中の通知と、再起動時の不在分復元に対応）。</li>
+        <li>添付ファイルの上限は1ファイル5MB・合計20MBです。</li>
+        <li>Markdown変換は参照リンクなど一部記法が未対応です。</li>
+        <li>Windowsインストーラーは未署名のため、SmartScreen警告が出る場合があります。</li>
+      </ul>
+
+      <h2>ドキュメント</h2>
+      <ul class="plain">
+        <li><a href="https://github.com/KHart-Dev/TaskManager/blob/main/docs/MANUAL.md">利用マニュアル</a></li>
+        <li><a href="https://github.com/KHart-Dev/TaskManager">GitHubリポジトリ</a></li>
+        <li><a href="https://github.com/KHart-Dev/TaskManager/releases">リリース一覧</a></li>
+      </ul>
+
+      <footer>
+        <p>Lattice — 個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ</p>
+      </footer>
+    </div>
+  </body>
+</html>

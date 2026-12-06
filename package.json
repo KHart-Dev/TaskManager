@@ -1,1 +1,28 @@
-{"dependencies":{"@tauri-apps/api":"^2.13.0","dompurify":"^3.2.4","react":"^18.3.1","react-dom":"^18.3.1"},"devDependencies":{"@tauri-apps/cli":"^2.13.0","@types/dompurify":"^3.2.0","@types/react":"^18.3.12","@types/react-dom":"^18.3.1","@vitejs/plugin-react":"^4.3.4","typescript":"^5.6.3","vite":"^5.4.11"},"name":"lattice","private":true,"scripts":{"build":"tsc -b && vite build","dev":"vite","preview":"vite preview","tauri":"tauri"},"type":"module","version":"0.1.0"}
+{
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "dompurify": "^3.2.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/dompurify": "^3.2.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  },
+  "name": "lattice",
+  "private": true,
+  "scripts": {
+    "build": "tsc -b && vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "test": "node tests/markdown.test.mjs && node tests/logic.test.mjs && node tests/reminders.test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
