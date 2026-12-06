@@ -63,6 +63,14 @@ export default function SettingsView({ data }: Props) {
           </select>
         </label>
         <label>
+          <input
+            type="checkbox"
+            checked={data.settings.autoReschedule !== false}
+            onChange={(e) => updateSettings({ autoReschedule: e.target.checked })}
+          />
+          {t(lang, 'autoReschedule')}
+        </label>
+        <label>
           {t(lang, 'language')}
           <select
             value={data.settings.language}
@@ -111,8 +119,6 @@ export default function SettingsView({ data }: Props) {
         <ul className="plain-list">
           <li>AIプロバイダー接続（タスク分解はローカル簡易分解のみ）</li>
           <li>添付ファイル管理</li>
-          <li>右クリックメニュー／ショートカットの拡充</li>
-          <li>ガントの自動再スケジュール</li>
         </ul>
       </section>
     </div>

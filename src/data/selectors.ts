@@ -69,6 +69,15 @@ export function applyFilterSort(
   if (ui.filterPriority) {
     result = result.filter((t) => t.priority === ui.filterPriority);
   }
+  if (ui.filterTagId) {
+    result = result.filter((t) => t.tagIds.includes(ui.filterTagId as Id));
+  }
+  if (ui.dueFrom) {
+    result = result.filter((t) => t.dueDate !== null && t.dueDate >= (ui.dueFrom as string));
+  }
+  if (ui.dueTo) {
+    result = result.filter((t) => t.dueDate !== null && t.dueDate <= (ui.dueTo as string));
+  }
   const sorted = [...result];
   switch (ui.sortKey) {
     case 'dueDate':

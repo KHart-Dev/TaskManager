@@ -26,5 +26,8 @@ export interface UiState {
   searchQuery: string;
   filterStatusId: Id | null;
   filterPriority: string | null;
+  filterTagId: Id | null;
+  dueFrom: string | null;
+  dueTo: string | null;
   sortKey: 'sortOrder' | 'dueDate' | 'priority' | 'title' | 'progress';
 }

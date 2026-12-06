@@ -2,7 +2,15 @@ import { useState } from 'react';
 import type { AppData, Id } from '../types';
 import type { Scope, UiState, ViewKey } from '../uiState';
 import { t } from '../i18n';
-import { createProject, deleteProject, updateProject } from '../data/store';
+import {
+  createProject,
+  createSavedView,
+  deleteProject,
+  deleteSavedView,
+  renameSavedView,
+  updateProject,
+} from '../data/store';
+import type { Priority, SavedView } from '../types';
 
 interface Props {
   data: AppData;
@@ -17,6 +25,9 @@ export default function Sidebar({ data, ui, setUi }: Props) {
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<Id | null>(null);
   const [editName, setEditName] = useState('');
+  const [savedViewName, setSavedViewName] = useState('');
+  const [editingViewId, setEditingViewId] = useState<Id | null>(null);
+  const [editViewName, setEditViewName] = useState('');
 
   const go = (scope: Scope, view: ViewKey) =>
     setUi({ scope, view, selectedTaskId: null });
@@ -36,6 +47,48 @@ export default function Sidebar({ data, ui, setUi }: Props) {
     const id = createProject(name, color);
     setNewName('');
     go({ kind: 'project', projectId: id }, 'kanban');
+  };
+
+
+  const savedViews = [...data.savedViews].sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const saveCurrentView = () => {
+    const name = savedViewName.trim();
+    if (!name) return;
+    createSavedView({
+      name,
+      scopeKind: ui.scope.kind,
+      projectId: ui.scope.kind === 'project' ? ui.scope.projectId : null,
+      view: ui.view,
+      filterStatusId: ui.filterStatusId,
+      filterPriority: (ui.filterPriority as Priority | null) ?? null,
+      filterTagId: ui.filterTagId,
+      dueFrom: ui.dueFrom,
+      dueTo: ui.dueTo,
+      sortKey: ui.sortKey,
+    });
+    setSavedViewName('');
+  };
+
+  const applySavedView = (v: SavedView) => {
+    const scope: Scope =
+      v.scopeKind === 'project' && v.projectId &&
+      data.projects.some((p) => p.id === v.projectId)
+        ? { kind: 'project', projectId: v.projectId }
+        : v.scopeKind === 'project'
+          ? { kind: 'all' }
+          : { kind: v.scopeKind };
+    setUi({
+      scope,
+      view: v.view as ViewKey,
+      selectedTaskId: null,
+      filterStatusId: v.filterStatusId,
+      filterPriority: v.filterPriority,
+      filterTagId: v.filterTagId,
+      dueFrom: v.dueFrom,
+      dueTo: v.dueTo,
+      sortKey: v.sortKey,
+    });
   };
 
   return (
@@ -174,6 +227,72 @@ export default function Sidebar({ data, ui, setUi }: Props) {
           }}
         />
         <button onClick={addProject}>{t(lang, 'create')}</button>
+      </div>
+
+
+      <div className="sidebar-section">{t(lang, 'savedViews')}</div>
+      {savedViews.map((v) => (
+        <div key={v.id} className="project-row">
+          {editingViewId === v.id ? (
+            <>
+              <input
+                value={editViewName}
+                onChange={(e) => setEditViewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && editViewName.trim()) {
+                    renameSavedView(v.id, editViewName);
+                    setEditingViewId(null);
+                  }
+                }}
+                autoFocus
+              />
+              <button
+                className="icon-btn danger"
+                title={t(lang, 'delete')}
+                onClick={() => {
+                  if (window.confirm(`「${v.name}」を削除しますか？`)) {
+                    deleteSavedView(v.id);
+                    setEditingViewId(null);
+                  }
+                }}
+              >
+                ✕
+              </button>
+              <button className="icon-btn" onClick={() => setEditingViewId(null)}>
+                {t(lang, 'close')}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="nav-item grow" onClick={() => applySavedView(v)}>
+                {v.name}
+              </button>
+              <button
+                className="icon-btn"
+                title={t(lang, 'rename')}
+                onClick={() => {
+                  setEditingViewId(v.id);
+                  setEditViewName(v.name);
+                }}
+              >
+                ✎
+              </button>
+            </>
+          )}
+        </div>
+      ))}
+      <div className="new-project">
+        <input
+          value={savedViewName}
+          placeholder={t(lang, 'savedViewName')}
+          onChange={(e) => setSavedViewName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') saveCurrentView();
+          }}
+        />
+        <button onClick={saveCurrentView} title={t(lang, 'saveCurrentView')}>
+          {t(lang, 'save')}
+        </button>
       </div>
 
       <div className="sidebar-spacer" />

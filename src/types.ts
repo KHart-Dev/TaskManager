@@ -95,7 +95,7 @@ export interface DocTaskLink {
   taskId: Id;
 }
 
-// Attachment / SavedView / AIProviderSettings は未実装（docs/DATABASE.md 参照）。
+// Attachment / AIProviderSettings は未実装（docs/DATABASE.md 参照）。
 // 型だけ将来用に定義し、UI からは使わない。
 export interface Attachment {
   id: Id;
@@ -103,10 +103,21 @@ export interface Attachment {
   fileName: string;
 }
 
+/** 保存済みビュー。スコープ・表示ビュー・フィルター・ソートを名前付きで保持する。 */
 export interface SavedView {
   id: Id;
   name: string;
-  filterJson: string;
+  scopeKind: 'home' | 'myTasks' | 'inbox' | 'favorites' | 'project' | 'all';
+  projectId: Id | null;
+  view: string; // ViewKey（uiState.ts）。循環参照回避のため文字列で保持
+  filterStatusId: Id | null;
+  filterPriority: Priority | null;
+  filterTagId: Id | null;
+  dueFrom: string | null; // YYYY-MM-DD
+  dueTo: string | null;
+  sortKey: 'sortOrder' | 'dueDate' | 'priority' | 'title' | 'progress';
+  sortOrder: number;
+  createdAt: string;
 }
 
 export interface AIProviderSettings {
@@ -119,6 +130,8 @@ export type Language = 'ja' | 'en';
 export interface UserSettings {
   theme: Theme;
   language: Language;
+  /** 依存関係に基づく日程の自動再スケジュール。未設定（旧データ）はオン扱い。 */
+  autoReschedule?: boolean;
 }
 
 export interface AppData {
@@ -133,6 +146,7 @@ export interface AppData {
   folders: DocumentFolder[];
   documents: AppDocument[];
   docTaskLinks: DocTaskLink[];
+  savedViews: SavedView[];
   settings: UserSettings;
 }
 
@@ -149,6 +163,7 @@ export function emptyData(): AppData {
     folders: [],
     documents: [],
     docTaskLinks: [],
+    savedViews: [],
     settings: { theme: 'light', language: 'ja' },
   };
 }

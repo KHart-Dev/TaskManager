@@ -861,6 +861,43 @@ label textarea {
   color: var(--text-muted);
 }
 
+.docs-preview table {
+  border-collapse: collapse;
+  margin: 0.5em 0;
+  font-size: 13px;
+}
+
+.docs-preview th,
+.docs-preview td {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+}
+
+.docs-preview th {
+  background: var(--bg-subtle);
+}
+
+.docs-preview ul,
+.docs-preview ol {
+  margin: 0.4em 0;
+  padding-left: 22px;
+}
+
+.docs-preview li.task-list-item {
+  list-style: none;
+  margin-left: -18px;
+}
+
+.docs-preview img {
+  max-width: 100%;
+}
+
+.docs-preview hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0.8em 0;
+}
+
 /* 設定 */
 .settings {
   display: flex;
