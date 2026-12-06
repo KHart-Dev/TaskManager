@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { exportJson, importJson, updateSettings, waitForSave } from '../data/store';
 import { notificationPermission } from '../data/notifications';
 import AccountSettings from '../components/AccountSettings';
+import UpdateSettings from '../components/UpdateSettings';
 import Icon from '../components/Icon';
 
 interface Props {
@@ -57,6 +58,8 @@ export default function SettingsView({ data }: Props) {
   return (
     <div className="view settings">
       <AccountSettings lang={lang} />
+
+      <UpdateSettings lang={lang} />
 
       <section className="panel">
         <h3 className="section-heading"><Icon name="settings" />{t(lang, 'settings')}</h3>

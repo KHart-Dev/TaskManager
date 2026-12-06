@@ -10,6 +10,8 @@ import DetailPanel from './components/DetailPanel';
 import ShortcutHelp from './components/ShortcutHelp';
 import SyncConflictDialog from './components/SyncConflictDialog';
 import { initializeSync } from './data/sync';
+import { checkForUpdateOnStartup, useUpdateState } from './data/updater';
+import { tf } from './i18n';
 import type { ViewKey } from './uiState';
 import Dashboard from './views/Dashboard';
 import Kanban from './views/Kanban';
@@ -23,6 +25,7 @@ import SettingsView from './views/SettingsView';
 export default function App() {
   const data = useData();
   const saveError = useSaveError();
+  const updateState = useUpdateState();
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationFailure, setNotificationFailure] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
@@ -63,6 +66,7 @@ export default function App() {
 
   useEffect(() => {
     initializeSync();
+    checkForUpdateOnStartup();
   }, []);
 
 
@@ -241,6 +245,11 @@ export default function App() {
         {saveError && (
           <p className="error-box" role="alert">
             {t(lang, 'saveErrorBanner')}
+          </p>
+        )}
+        {updateState.phase === 'available' && (
+          <p className="update-banner" role="status">
+            {tf(lang, 'updateBanner', { version: updateState.version })}
           </p>
         )}
         <main className="main-area">{renderView()}</main>
