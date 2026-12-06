@@ -1,3 +1,4 @@
+import TaskDecomposition from './TaskDecomposition';
 import { useMemo, useRef, useState } from 'react';
 import ReminderActions from './ReminderActions';
 import type { AppData, Attachment, Id, Priority } from '../types';
@@ -6,10 +7,8 @@ import {
   addAttachment,
   addDependency,
   createReminder,
-  createSubtasksBulk,
   createTag,
   createTask,
-  decomposeLocally,
   deleteAttachment,
   deleteDependency,
   deleteReminder,
@@ -18,7 +17,6 @@ import {
   selfAndDescendantIds,
   unlinkDocTask,
   updateTask,
-  type DecompositionItem,
 } from '../data/store';
 import { PRIORITY_COLORS, projectStatuses } from '../data/selectors';
 
@@ -72,8 +70,6 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
   const [predecessorId, setPredecessorId] = useState('');
   const [linkDocId, setLinkDocId] = useState('');
   const [error, setError] = useState('');
-  const [decomposeText, setDecomposeText] = useState('');
-  const [decomposePreview, setDecomposePreview] = useState<DecompositionItem[] | null>(null);
   const [attachmentError, setAttachmentError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -319,63 +315,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
         </div>
       </div>
 
-      <div className="detail-section">
-        <strong>{t(lang, 'decompose')}</strong>
-        <p className="muted small">
-          {t(lang, 'decomposeNote')}
-        </p>
-        <textarea
-          rows={4}
-          value={decomposeText}
-          placeholder={t(lang, 'decomposePlaceholder')}
-          onChange={(e) => setDecomposeText(e.target.value)}
-        />
-        <button onClick={() => setDecomposePreview(decomposeLocally(decomposeText))}>
-          {t(lang, 'preview')}
-        </button>
-        {decomposePreview && (
-          <div className="decompose-preview">
-            {decomposePreview.length === 0 && <div className="muted">{t(lang, 'noCandidates')}</div>}
-            {decomposePreview.map((item, i) => (
-              <div key={i} className="decompose-item">
-                <input
-                  value={item.title}
-                  onChange={(e) => {
-                    const next = [...decomposePreview];
-                    next[i] = { ...next[i], title: e.target.value };
-                    setDecomposePreview(next);
-                  }}
-                />
-                <span className="muted">
-                  {item.estimateHours != null ? `${item.estimateHours}h` : '-'}
-                </span>
-                <button
-                  className="icon-btn"
-                  onClick={() =>
-                    setDecomposePreview(decomposePreview.filter((_, j) => j !== i))
-                  }
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-            {decomposePreview.length > 0 && (
-              <button
-                onClick={() => {
-                  createSubtasksBulk(
-                    task.id,
-                    decomposePreview.filter((x) => x.title.trim()),
-                  );
-                  setDecomposePreview(null);
-                  setDecomposeText('');
-                }}
-              >
-                {t(lang, 'createAll')}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      <TaskDecomposition key={task.id} task={task} lang={lang} />
 
       <div className="detail-section">
         <strong>{t(lang, 'dependencies')}</strong>
