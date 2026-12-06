@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppData, Id, Task } from '../types';
-import { t } from '../i18n';
+import { localeOf, t } from '../i18n';
 import { isTaskDone, todayStr } from '../data/selectors';
 
 interface Props {
@@ -47,7 +47,10 @@ export default function CalendarView({ data, tasks, onSelectTask }: Props) {
       <div className="view-actions">
         <button onClick={() => moveMonth(-1)}>←</button>
         <strong>
-          {year}年{month + 1}月
+          {new Date(year, month, 1).toLocaleDateString(localeOf(lang), {
+            year: 'numeric',
+            month: 'long',
+          })}
         </strong>
         <button onClick={() => moveMonth(1)}>→</button>
         <button
@@ -56,7 +59,7 @@ export default function CalendarView({ data, tasks, onSelectTask }: Props) {
             setMonth(now.getMonth());
           }}
         >
-          今日
+          {t(lang, 'today')}
         </button>
       </div>
       <div className="calendar-grid calendar-header">
@@ -93,7 +96,7 @@ export default function CalendarView({ data, tasks, onSelectTask }: Props) {
                       onClick={() => onSelectTask(task.id)}
                       title={`${task.title}（${task.dueDate === date ? t(lang, 'dueDate') : t(lang, 'startDate')}）`}
                     >
-                      {task.dueDate === date ? '期限: ' : '開始: '}
+                      {task.dueDate === date ? t(lang, 'duePrefix') : t(lang, 'startPrefix')}
                       {task.title}
                     </button>
                   );

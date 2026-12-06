@@ -70,13 +70,13 @@ export default function Dashboard({ data, onSelectTask, onOpenProject }: Props) 
           {taskList(dueToday)}
         </section>
         <section className="panel">
-          <h3>{t(lang, 'dueSoon')}（7日以内）</h3>
+          <h3>{t(lang, 'dueSoonWithin7')}</h3>
           {taskList(dueSoon)}
         </section>
         <section className="panel">
           <h3>{t(lang, 'projects')}</h3>
           {data.projects.length === 0 && (
-            <div className="muted">プロジェクトがありません。左サイドバーから作成してください。</div>
+            <div className="muted">{t(lang, 'noProjectsHint')}</div>
           )}
           {data.projects.map((p) => {
             const tasks = data.tasks.filter((x) => x.projectId === p.id);
@@ -88,7 +88,7 @@ export default function Dashboard({ data, onSelectTask, onOpenProject }: Props) 
                 {p.name}
                 <span className="muted">
                   {' '}
-                  {doneCount}/{tasks.length}（{pct}%）
+                  {doneCount}/{tasks.length} ({pct}%)
                 </span>
               </button>
             );

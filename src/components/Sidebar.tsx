@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AppData, Id } from '../types';
 import type { Scope, UiState, ViewKey } from '../uiState';
-import { t } from '../i18n';
+import { t, tf } from '../i18n';
 import {
   createProject,
   createSavedView,
@@ -180,7 +180,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
                 className="icon-btn danger"
                 title={t(lang, 'delete')}
                 onClick={() => {
-                  if (window.confirm(`「${p.name}」を削除しますか？タスクも削除されます。`)) {
+                  if (window.confirm(tf(lang, 'confirmDeleteProject', { name: p.name }))) {
                     deleteProject(p.id);
                     setEditingId(null);
                     go({ kind: 'home' }, 'dashboard');
@@ -250,7 +250,7 @@ export default function Sidebar({ data, ui, setUi }: Props) {
                 className="icon-btn danger"
                 title={t(lang, 'delete')}
                 onClick={() => {
-                  if (window.confirm(`「${v.name}」を削除しますか？`)) {
+                  if (window.confirm(tf(lang, 'confirmDeleteNamed', { name: v.name }))) {
                     deleteSavedView(v.id);
                     setEditingViewId(null);
                   }

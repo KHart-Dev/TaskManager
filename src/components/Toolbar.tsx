@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { AppData } from '../types';
 import type { UiState, ViewKey } from '../uiState';
-import { t } from '../i18n';
+import { localeOf, t } from '../i18n';
 import { createTask } from '../data/store';
 import ReminderActions from './ReminderActions';
 import { projectName, projectStatuses } from '../data/selectors';
@@ -104,18 +104,17 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
                 return (
                   <div key={r.id} className="notification-item">
                     <button className="link-btn" onClick={() => onOpenReminder(r.taskId)}>
-                      {task?.title ?? '(削除済みタスク)'}
+                      {task?.title ?? t(lang, 'deletedTask')}
                     </button>
                     <span className="muted">
-                      {r.missedWhileClosed && (lang === 'ja' ? '期限超過（不在中） ' : 'Overdue while away ')}
-                      {new Date(r.remindAt).toLocaleString(lang)}
+                      {r.missedWhileClosed && `${t(lang, 'overdueWhileAway')} `}
+                      {new Date(r.remindAt).toLocaleString(localeOf(lang))}
                     </span>
                     <ReminderActions id={r.id} lang={lang} />
                   </div>
                 );
               })}
-              {notificationFailure && <div role="alert" className="error-box">{lang === 'ja'
-                ? 'Windows 通知の送信に失敗しました。' : 'A Windows notification could not be sent.'}</div>}
+              {notificationFailure && <div role="alert" className="error-box">{t(lang, 'notificationFailed')}</div>}
             </div>
           )}
         </div>
@@ -153,7 +152,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           onChange={(e) => setUi({ filterPriority: e.target.value || null })}
           title={t(lang, 'priority')}
         >
-          <option value="">{t(lang, 'priority')}: すべて</option>
+          <option value="">{t(lang, 'priority')}: {t(lang, 'all')}</option>
           <option value="urgent">{t(lang, 'priorityUrgent')}</option>
           <option value="high">{t(lang, 'priorityHigh')}</option>
           <option value="medium">{t(lang, 'priorityMedium')}</option>
@@ -194,7 +193,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           onChange={(e) => setUi({ sortKey: e.target.value as UiState['sortKey'] })}
           title={t(lang, 'sortBy')}
         >
-          <option value="sortOrder">{t(lang, 'sortBy')}: 手動順</option>
+          <option value="sortOrder">{t(lang, 'sortBy')}: {t(lang, 'manualOrder')}</option>
           <option value="dueDate">{t(lang, 'sortBy')}: {t(lang, 'dueDate')}</option>
           <option value="priority">{t(lang, 'sortBy')}: {t(lang, 'priority')}</option>
           <option value="title">{t(lang, 'sortBy')}: {t(lang, 'title')}</option>

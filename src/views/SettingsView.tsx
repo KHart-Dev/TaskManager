@@ -21,9 +21,13 @@ export default function SettingsView({ data }: Props) {
     window.addEventListener('focus', refresh);
     return () => { active = false; window.removeEventListener('focus', refresh); };
   }, []);
-  const permissionLabels = lang === 'ja'
-    ? { enabled: '許可', denied: '無効（アプリ内のみ）', browser: 'ブラウザ版（アプリ内のみ）', unavailable: '取得できません（アプリ内のみ）', unconfigured: 'Windows にアプリ別の設定がありません' }
-    : { enabled: 'Allowed', denied: 'Disabled (in-app only)', browser: 'Browser (in-app only)', unavailable: 'Unavailable (in-app only)', unconfigured: 'No per-app setting in Windows yet' };
+  const permissionLabels = {
+    enabled: t(lang, 'permissionAllowed'),
+    denied: t(lang, 'permissionDenied'),
+    browser: t(lang, 'permissionBrowser'),
+    unavailable: t(lang, 'permissionUnavailable'),
+    unconfigured: t(lang, 'permissionUnconfigured'),
+  };
 
   const download = () => {
     const blob = new Blob([exportJson()], { type: 'application/json' });
@@ -33,19 +37,19 @@ export default function SettingsView({ data }: Props) {
     a.download = `lattice-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setMessage('バックアップを書き出しました。');
+    setMessage(t(lang, 'backupExported'));
   };
 
   const restore = async (file: File) => {
     const text = await file.text();
-    if (!window.confirm('現在のデータをバックアップの内容で置き換えます。よろしいですか？')) {
+    if (!window.confirm(t(lang, 'confirmRestore'))) {
       return;
     }
     if (!importJson(text)) {
-      setMessage('復元に失敗しました。JSONの形式を確認してください。');
+      setMessage(t(lang, 'restoreFailed'));
       return;
     }
-    setMessage(await waitForSave() ? '復元しました。' : '復元したデータを保存できませんでした。');
+    setMessage(await waitForSave() ? t(lang, 'restored') : t(lang, 'restoreSaveFailed'));
   };
 
   return (
@@ -83,8 +87,8 @@ export default function SettingsView({ data }: Props) {
       </section>
 
       <section className="panel">
-        <h3>{lang === 'ja' ? '通知権限' : 'Notification permission'}</h3>
-        <p role="status">{permission ? permissionLabels[permission] : (lang === 'ja' ? '確認中' : 'Checking')}</p>
+        <h3>{t(lang, 'notificationPermission')}</h3>
+        <p role="status">{permission ? permissionLabels[permission] : t(lang, 'checking')}</p>
       </section>
 
       <section className="panel">
@@ -108,17 +112,14 @@ export default function SettingsView({ data }: Props) {
         </div>
         {message && <div className="muted">{message}</div>}
         <p className="muted small">
-          {isTauri()
-            ? 'データはこの PC の SQLite に保存されます。Web 版の JSON バックアップを復元できます。'
-            : 'データはブラウザに保存されます。JSON バックアップは Windows 版に引き継げます。'}
+          {isTauri() ? t(lang, 'storageNoteDesktop') : t(lang, 'storageNoteWeb')}
         </p>
       </section>
 
       <section className="panel">
-        <h3>未実装の機能</h3>
+        <h3>{t(lang, 'notImplemented')}</h3>
         <ul className="plain-list">
-          <li>AIプロバイダー接続（タスク分解はローカル簡易分解のみ）</li>
-          <li>添付ファイル管理</li>
+          <li>{t(lang, 'aiNotConnected')}</li>
         </ul>
       </section>
     </div>

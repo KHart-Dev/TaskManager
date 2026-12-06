@@ -67,7 +67,7 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
     <div className="view">
       <div className="view-actions">
         <label>
-          ズーム
+          {t(lang, 'zoom')}
           <input
             type="range"
             min={8}
@@ -125,7 +125,7 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
 
       {datedTasks.length === 0 ? (
         <div className="muted">
-          開始日または期限が設定されたタスクがありません。詳細パネルで日付を設定してください。
+          {t(lang, 'ganttEmpty')}
         </div>
       ) : (
         <div className="gantt-scroll">
@@ -154,9 +154,7 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
             })}
             {/* 今日線 */}
             <line x1={todayX} y1={0} x2={todayX} y2={height} className="gantt-today" />
-            <text x={todayX + 2} y={12} className="gantt-today-label">
-              今日
-            </text>
+            <text x={todayX + 2} y={12} className="gantt-today-label">{t(lang, 'today')}</text>
             {/* マイルストーン */}
             {milestones.map((m) => {
               const mx = x(parseDate(m.date)) + dayWidth / 2;
@@ -238,9 +236,7 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
         </div>
       )}
       <p className="muted small">
-        {lang === 'ja'
-          ? '依存関係（FS）に基づき、先行タスクの日程変更時に後続タスクを自動でずらします（設定でオフにできます）。'
-          : 'Successor tasks shift automatically when a predecessor moves (FS). Can be turned off in Settings.'}
+        {t(lang, 'ganttAutoNote')}
       </p>
     </div>
   );
