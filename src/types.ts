@@ -95,12 +95,20 @@ export interface DocTaskLink {
   taskId: Id;
 }
 
-// Attachment / AIProviderSettings は未実装（docs/DATABASE.md 参照）。
-// 型だけ将来用に定義し、UI からは使わない。
+/**
+ * タスク添付ファイル。Web版・Windows版共通でスナップショット内に
+ * base64 データとして保持する（JSONバックアップにも含まれる）。
+ * 将来課題: Windows版でファイル実体をアプリデータフォルダへ別保管し、
+ * スナップショットにはメタデータのみ持つ方式への移行。
+ */
 export interface Attachment {
   id: Id;
   taskId: Id;
   fileName: string;
+  mimeType: string;
+  size: number; // バイト数（元のファイルサイズ）
+  dataBase64: string;
+  createdAt: string;
 }
 
 /** 保存済みビュー。スコープ・表示ビュー・フィルター・ソートを名前付きで保持する。 */
@@ -147,6 +155,7 @@ export interface AppData {
   documents: AppDocument[];
   docTaskLinks: DocTaskLink[];
   savedViews: SavedView[];
+  attachments: Attachment[];
   settings: UserSettings;
 }
 
@@ -164,6 +173,7 @@ export function emptyData(): AppData {
     documents: [],
     docTaskLinks: [],
     savedViews: [],
+    attachments: [],
     settings: { theme: 'light', language: 'ja' },
   };
 }

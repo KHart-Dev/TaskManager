@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AppData, Id, Priority, Task } from '../types';
-import { t } from '../i18n';
+import { t, tf } from '../i18n';
 import { createTask, deleteTask, duplicateTask, updateTask } from '../data/store';
 import { PRIORITY_COLORS, projectStatuses } from '../data/selectors';
 
@@ -136,10 +136,7 @@ function TaskContextMenu({ data, task, x, y, onClose, onSelectTask }: Props) {
         label: t(lang, 'delete'),
         danger: true,
         action: run(() => {
-          const message =
-            lang === 'ja'
-              ? `「${task.title}」を削除しますか？サブタスクも一緒に削除されます。`
-              : `Delete "${task.title}"? Its subtasks will also be deleted.`;
+          const message = tf(lang, 'confirmDeleteTaskMenu', { name: task.title });
           if (window.confirm(message)) {
             deleteTask(task.id);
             onSelectTask(null);

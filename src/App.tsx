@@ -234,9 +234,7 @@ export default function App() {
           onOpenReminder={openReminderTask} notificationFailure={notificationFailure} />
         {saveError && (
           <p className="error-box" role="alert">
-            {lang === 'ja'
-              ? '変更を保存できません。設定から JSON バックアップを書き出せます。'
-              : 'Changes could not be saved. You can export a JSON backup from Settings.'}
+            {t(lang, 'saveErrorBanner')}
           </p>
         )}
         <main className="main-area">{renderView()}</main>

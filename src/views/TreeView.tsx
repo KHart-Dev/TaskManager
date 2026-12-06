@@ -78,7 +78,7 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
           <span className="muted small">{task.progress}%</span>
           <button
             className="icon-btn"
-            title="サブタスク追加"
+            title={t(lang, 'addSubtask')}
             onClick={() => {
               setAddingTo(task.id);
               setNewTitle('');
@@ -92,7 +92,7 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
             <input
               autoFocus
               value={newTitle}
-              placeholder="サブタスク名"
+              placeholder={t(lang, 'subtaskName')}
               onChange={(e) => setNewTitle(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && newTitle.trim()) {

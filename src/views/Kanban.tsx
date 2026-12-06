@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppData, Id, Task } from '../types';
-import { t } from '../i18n';
+import { t, tf } from '../i18n';
 import {
   createStatus,
   createTask,
@@ -78,7 +78,7 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                 title={t(lang, 'delete')}
                 onClick={() => {
                   if (!deleteStatus(s.id)) {
-                    window.alert('最後のステータスは削除できません。');
+                    window.alert(t(lang, 'lastStatusCannotDelete'));
                   }
                 }}
               >
@@ -181,7 +181,7 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                           {t(lang, PRIORITY_LABEL_KEY[task.priority])}
                         </span>
                         {task.dueDate && <span className="muted">{task.dueDate}</span>}
-                        {childCount > 0 && <span className="muted">子 {childCount}</span>}
+                        {childCount > 0 && <span className="muted">{tf(lang, 'childCount', { count: childCount })}</span>}
                         {task.progress > 0 && <span className="muted">{task.progress}%</span>}
                       </div>
                       {taskTags.length > 0 && (

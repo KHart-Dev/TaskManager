@@ -6,6 +6,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   AppData,
+  Attachment,
   AppDocument,
   DocumentFormat,
   Id,
@@ -19,6 +20,7 @@ import {
   TaskStatus,
   emptyData,
 } from '../types';
+import { t } from '../i18n';
 
 const STORAGE_KEY = 'lattice-data-v2';
 const LEGACY_STORAGE_KEYS = ['lattice-data-v1', 'taskmanager-data-v1'];
@@ -34,6 +36,7 @@ function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'>> & {
   }
   const snapshot = { ...defaults, ...parsed };
   if (!Array.isArray(snapshot.savedViews)) snapshot.savedViews = [];
+  if (!Array.isArray(snapshot.attachments)) snapshot.attachments = [];
   for (const key of Object.keys(defaults) as Array<keyof AppData>) {
     if (Array.isArray(defaults[key]) && !Array.isArray(snapshot[key])) {
       throw new Error(`Invalid collection: ${key}`);
@@ -78,9 +81,21 @@ function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'>> & {
       sortOrder: typeof v.sortOrder === 'number' ? v.sortOrder : 0,
       createdAt: typeof v.createdAt === 'string' ? v.createdAt : '',
     }));
+  // 旧データには attachments が無い場合があるため補完し、不正な要素は除外する。
+  const attachments = (Array.isArray(snapshot.attachments) ? snapshot.attachments : [])
+    .filter((a): a is Attachment =>
+      !!a && typeof a.id === 'string' && typeof a.taskId === 'string' &&
+      typeof a.fileName === 'string' && typeof a.dataBase64 === 'string')
+    .map((a) => ({
+      id: a.id, taskId: a.taskId, fileName: a.fileName,
+      mimeType: typeof a.mimeType === 'string' ? a.mimeType : 'application/octet-stream',
+      size: typeof a.size === 'number' && a.size >= 0 ? a.size : 0,
+      dataBase64: a.dataBase64,
+      createdAt: typeof a.createdAt === 'string' ? a.createdAt : '',
+    }));
   const settings = { ...snapshot.settings };
   if (typeof settings.autoReschedule !== 'boolean') settings.autoReschedule = true;
-  const migrated: AppData = { ...snapshot, version: 2, reminders, savedViews, settings };
+  const migrated: AppData = { ...snapshot, version: 2, reminders, savedViews, attachments, settings };
   acknowledgeCompletedTaskReminders(migrated);
   return migrated;
 }
@@ -130,9 +145,7 @@ export async function initializeStore() {
   }
   await getCurrentWindow().onCloseRequested(async (event) => {
     if (await saveDesktopData()) return;
-    const discard = window.confirm(data.settings.language === 'ja'
-      ? '変更を保存できませんでした。保存されていない変更を破棄して終了しますか？'
-      : 'Changes could not be saved. Close and discard unsaved changes?');
+    const discard = window.confirm(t(data.settings.language, 'discardUnsavedConfirm'));
     if (!discard) event.preventDefault();
   });
 }
@@ -229,11 +242,16 @@ function now(): string {
 
 // ---------- プロジェクト ----------
 
-const DEFAULT_STATUSES: Array<{ name: string; color: string; isDone: boolean }> = [
-  { name: '未着手', color: '#6b7280', isDone: false },
-  { name: '進行中', color: '#2563eb', isDone: false },
-  { name: 'レビュー', color: '#d97706', isDone: false },
-  { name: '完了', color: '#16a34a', isDone: true },
+// 新規プロジェクトの初期ステータス名は作成時点の言語で付ける（以後はユーザーデータ）。
+const DEFAULT_STATUSES: Array<{
+  nameKey: 'statusNotStarted' | 'statusInProgress' | 'statusReview' | 'statusDone';
+  color: string;
+  isDone: boolean;
+}> = [
+  { nameKey: 'statusNotStarted', color: '#6b7280', isDone: false },
+  { nameKey: 'statusInProgress', color: '#2563eb', isDone: false },
+  { nameKey: 'statusReview', color: '#d97706', isDone: false },
+  { nameKey: 'statusDone', color: '#16a34a', isDone: true },
 ];
 
 export function createProject(name: string, color: string): Id {
@@ -252,7 +270,7 @@ export function createProject(name: string, color: string): Id {
       d.statuses.push({
         id: uid(),
         projectId: id,
-        name: s.name,
+        name: t(data.settings.language, s.nameKey),
         color: s.color,
         sortOrder: i,
         isDone: s.isDone,
@@ -283,6 +301,7 @@ export function deleteProject(id: Id) {
     );
     d.reminders = d.reminders.filter((r) => !taskIds.has(r.taskId));
     d.docTaskLinks = d.docTaskLinks.filter((l) => !taskIds.has(l.taskId));
+    d.attachments = d.attachments.filter((a) => !taskIds.has(a.taskId));
   });
 }
 
@@ -371,7 +390,7 @@ export function createTask(input: NewTaskInput): Id {
 /**
  * タスクを複製する。同じプロジェクト・親・ステータス・優先度・日程・進捗・
  * 見積もり・タグを引き継ぎ、タイトル末尾に suffix を付ける。
- * サブタスク・依存関係・リマインダーは複製しない。対象がなければ null。
+ * サブタスク・依存関係・リマインダー・添付ファイルは複製しない。対象がなければ null。
  */
 export function duplicateTask(id: Id, suffix: string): Id | null {
   const source = data.tasks.find((t) => t.id === id);
@@ -442,6 +461,7 @@ export function deleteTask(id: Id) {
     );
     d.reminders = d.reminders.filter((r) => !ids.has(r.taskId));
     d.docTaskLinks = d.docTaskLinks.filter((l) => !ids.has(l.taskId));
+    d.attachments = d.attachments.filter((a) => !ids.has(a.taskId));
   });
 }
 
@@ -806,6 +826,55 @@ export function deleteSavedView(id: Id) {
 }
 
 export type { SavedView };
+
+// ---------- 添付ファイル ----------
+
+/** 添付ファイルの上限。スナップショット肥大化防止のため。 */
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 1ファイル 5MB
+export const MAX_TOTAL_ATTACHMENT_BYTES = 20 * 1024 * 1024; // 合計 20MB
+
+export type AttachmentError = 'tooLarge' | 'totalTooLarge' | 'taskNotFound';
+
+export interface NewAttachmentInput {
+  fileName: string;
+  mimeType: string;
+  size: number;
+  dataBase64: string;
+}
+
+/**
+ * 添付ファイルを追加する。上限超過・タスク不在の場合は理由を返し、追加しない。
+ * 実体は base64 でスナップショット内に保持する（types.ts の Attachment 参照）。
+ */
+export function addAttachment(
+  taskId: Id,
+  input: NewAttachmentInput,
+): AttachmentError | null {
+  if (!data.tasks.some((task) => task.id === taskId)) return 'taskNotFound';
+  if (input.size > MAX_ATTACHMENT_BYTES) return 'tooLarge';
+  const total = data.attachments.reduce((sum, a) => sum + a.size, 0);
+  if (total + input.size > MAX_TOTAL_ATTACHMENT_BYTES) return 'totalTooLarge';
+  update((d) => {
+    d.attachments.push({
+      id: uid(),
+      taskId,
+      fileName: input.fileName,
+      mimeType: input.mimeType || 'application/octet-stream',
+      size: input.size,
+      dataBase64: input.dataBase64,
+      createdAt: now(),
+    });
+  });
+  return null;
+}
+
+export function deleteAttachment(id: Id) {
+  update((d) => {
+    d.attachments = d.attachments.filter((a) => a.id !== id);
+  });
+}
+
+export type { Attachment };
 
 // ---------- 設定 ----------
 

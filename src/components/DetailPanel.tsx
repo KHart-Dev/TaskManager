@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import ReminderActions from './ReminderActions';
-import type { AppData, Id, Priority } from '../types';
-import { t } from '../i18n';
+import type { AppData, Attachment, Id, Priority } from '../types';
+import { localeOf, t, tf } from '../i18n';
 import {
+  addAttachment,
   addDependency,
   createReminder,
   createSubtasksBulk,
   createTag,
   createTask,
   decomposeLocally,
+  deleteAttachment,
   deleteDependency,
   deleteReminder,
   deleteTask,
@@ -29,6 +31,31 @@ interface Props {
 }
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high', 'urgent'];
+
+function formatBytes(size: number): string {
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** ダウンロード用ファイル名のサニタイズ（パス区切り・制御文字・先頭ドットを除去）。 */
+function safeFileName(name: string): string {
+  const cleaned = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '');
+  return cleaned || 'attachment';
+}
+
+function downloadAttachment(attachment: Attachment) {
+  const binary = atob(attachment.dataBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const blob = new Blob([bytes], { type: attachment.mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeFileName(attachment.fileName);
+  a.click();
+  URL.revokeObjectURL(url);
+}
 const PRIORITY_LABEL_KEY = {
   low: 'priorityLow',
   medium: 'priorityMedium',
@@ -47,6 +74,8 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
   const [error, setError] = useState('');
   const [decomposeText, setDecomposeText] = useState('');
   const [decomposePreview, setDecomposePreview] = useState<DecompositionItem[] | null>(null);
+  const [attachmentError, setAttachmentError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const forbiddenParents = useMemo(
     () => (task ? selfAndDescendantIds(data.tasks, task.id) : new Set<Id>()),
@@ -57,7 +86,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
     return (
       <aside className="detail-panel">
         <button onClick={onClose}>{t(lang, 'close')}</button>
-        <p className="muted">タスクが見つかりません。</p>
+        <p className="muted">{t(lang, 'taskNotFound')}</p>
       </aside>
     );
   }
@@ -74,8 +103,39 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
   const successors = data.dependencies.filter((d) => d.predecessorId === task.id);
   const reminders = data.reminders.filter((r) => r.taskId === task.id);
   const links = data.docTaskLinks.filter((l) => l.taskId === task.id);
+  const attachments = data.attachments
+    .filter((a) => a.taskId === task.id)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
-  const taskTitle = (id: Id) => data.tasks.find((x) => x.id === id)?.title ?? '(削除済み)';
+  const attachFiles = async (files: FileList) => {
+    setAttachmentError('');
+    for (const file of Array.from(files)) {
+      try {
+        const buffer = await file.arrayBuffer();
+        let binary = '';
+        const bytes = new Uint8Array(buffer);
+        const CHUNK = 0x8000;
+        for (let i = 0; i < bytes.length; i += CHUNK) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+        }
+        const result = addAttachment(task.id, {
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          size: file.size,
+          dataBase64: btoa(binary),
+        });
+        if (result === 'tooLarge') {
+          setAttachmentError(tf(lang, 'attachmentTooLarge', { name: file.name }));
+        } else if (result === 'totalTooLarge') {
+          setAttachmentError(tf(lang, 'attachmentTotalTooLarge', { name: file.name }));
+        }
+      } catch {
+        setAttachmentError(tf(lang, 'attachmentReadFailed', { name: file.name }));
+      }
+    }
+  };
+
+  const taskTitle = (id: Id) => data.tasks.find((x) => x.id === id)?.title ?? t(lang, 'deletedItem');
 
   return (
     <aside className="detail-panel">
@@ -185,7 +245,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
           value={task.parentId ?? ''}
           onChange={(e) => {
             const ok = updateTask(task.id, { parentId: e.target.value || null });
-            setError(ok ? '' : '循環参照になるため親タスクを変更できません。');
+            setError(ok ? '' : t(lang, 'parentCycleError'));
           }}
         >
           <option value="">{t(lang, 'none')}</option>
@@ -217,7 +277,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
         <div className="inline-form">
           <input
             value={tagName}
-            placeholder="タグ名"
+            placeholder={t(lang, 'tagName')}
             onChange={(e) => setTagName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && tagName.trim()) {
@@ -242,7 +302,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
         <div className="inline-form">
           <input
             value={subtaskTitle}
-            placeholder="サブタスク名"
+            placeholder={t(lang, 'subtaskName')}
             onChange={(e) => setSubtaskTitle(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && subtaskTitle.trim()) {
@@ -262,21 +322,20 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
       <div className="detail-section">
         <strong>{t(lang, 'decompose')}</strong>
         <p className="muted small">
-          AIプロバイダーは未接続です。入力した行をそのままサブタスク候補にする
-          ローカル簡易分解です（末尾の「(2h)」は見積もりとして解釈）。
+          {t(lang, 'decomposeNote')}
         </p>
         <textarea
           rows={4}
           value={decomposeText}
-          placeholder={'1行に1タスク\n調査 (2h)\n実装 (4h)'}
+          placeholder={t(lang, 'decomposePlaceholder')}
           onChange={(e) => setDecomposeText(e.target.value)}
         />
         <button onClick={() => setDecomposePreview(decomposeLocally(decomposeText))}>
-          プレビュー
+          {t(lang, 'preview')}
         </button>
         {decomposePreview && (
           <div className="decompose-preview">
-            {decomposePreview.length === 0 && <div className="muted">候補がありません。</div>}
+            {decomposePreview.length === 0 && <div className="muted">{t(lang, 'noCandidates')}</div>}
             {decomposePreview.map((item, i) => (
               <div key={i} className="decompose-item">
                 <input
@@ -311,7 +370,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
                   setDecomposeText('');
                 }}
               >
-                確認して一括作成
+                {t(lang, 'createAll')}
               </button>
             )}
           </div>
@@ -322,19 +381,19 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
         <strong>{t(lang, 'dependencies')}</strong>
         {predecessors.map((d) => (
           <div key={d.id} className="inline-row">
-            <span>先行: {taskTitle(d.predecessorId)}</span>
+            <span>{t(lang, 'predecessor')}: {taskTitle(d.predecessorId)}</span>
             <button className="icon-btn" onClick={() => deleteDependency(d.id)}>✕</button>
           </div>
         ))}
         {successors.map((d) => (
           <div key={d.id} className="inline-row">
-            <span>後続: {taskTitle(d.successorId)}</span>
+            <span>{t(lang, 'successor')}: {taskTitle(d.successorId)}</span>
             <button className="icon-btn" onClick={() => deleteDependency(d.id)}>✕</button>
           </div>
         ))}
         <div className="inline-form">
           <select value={predecessorId} onChange={(e) => setPredecessorId(e.target.value)}>
-            <option value="">先行タスクを選択</option>
+            <option value="">{t(lang, 'selectPredecessor')}</option>
             {data.tasks
               .filter((x) => x.id !== task.id && x.projectId === task.projectId)
               .map((x) => (
@@ -347,11 +406,11 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
             disabled={!predecessorId}
             onClick={() => {
               const ok = addDependency(predecessorId, task.id);
-              setError(ok ? '' : '循環参照または重複のため依存関係を追加できません。');
+              setError(ok ? '' : t(lang, 'dependencyError'));
               if (ok) setPredecessorId('');
             }}
           >
-            追加
+            {t(lang, 'add')}
           </button>
         </div>
       </div>
@@ -362,14 +421,14 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
           <div key={r.id} className="inline-form">
             <span>
               {r.status === 'acknowledged'
-                ? `${lang === 'ja' ? '確認済み' : 'Acknowledged'} ${r.acknowledgedAt
-                  ? new Date(r.acknowledgedAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) : ''}`
+                ? tf(lang, 'acknowledgedAt', { time: r.acknowledgedAt
+                  ? new Date(r.acknowledgedAt).toLocaleTimeString(localeOf(lang), { hour: '2-digit', minute: '2-digit' }) : '' })
                 : r.status === 'scheduled' && r.snoozeCount > 0
-                  ? `${lang === 'ja' ? '延期中（次回' : 'Snoozed (next'} ${new Date(r.remindAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })})`
-                  : new Date(r.remindAt).toLocaleString(lang)}
+                  ? tf(lang, 'snoozedNext', { time: new Date(r.remindAt).toLocaleTimeString(localeOf(lang), { hour: '2-digit', minute: '2-digit' }) })
+                  : new Date(r.remindAt).toLocaleString(localeOf(lang))}
             </span>
             {r.snoozeCount > 0 && <small className="muted">
-              {lang === 'ja' ? `延期 ${r.snoozeCount}回` : `Snoozed ${r.snoozeCount}×`}
+              {tf(lang, 'snoozeCount', { count: r.snoozeCount })}
             </small>}
             {r.status !== 'acknowledged' && <ReminderActions id={r.id} lang={lang} />}
             <button className="icon-btn" aria-label={t(lang, 'delete')} onClick={() => deleteReminder(r.id)}>✕</button>
@@ -388,7 +447,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
               setReminderAt('');
             }}
           >
-            追加
+            {t(lang, 'add')}
           </button>
         </div>
       </div>
@@ -400,7 +459,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
           return (
             <div key={l.id} className="inline-row">
               <button className="link-btn" onClick={onOpenDoc}>
-                {doc?.title ?? '(削除済み)'}
+                {doc?.title ?? t(lang, 'deletedItem')}
               </button>
               <button className="icon-btn" onClick={() => unlinkDocTask(l.id)}>✕</button>
             </div>
@@ -408,7 +467,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
         })}
         <div className="inline-form">
           <select value={linkDocId} onChange={(e) => setLinkDocId(e.target.value)}>
-            <option value="">ドキュメントを選択</option>
+            <option value="">{t(lang, 'selectDocument')}</option>
             {data.documents.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.title}
@@ -422,15 +481,72 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
               setLinkDocId('');
             }}
           >
-            リンク
+            {t(lang, 'link')}
           </button>
+        </div>
+      </div>
+
+      <div className="detail-section">
+        <strong>{t(lang, 'attachments')} ({attachments.length})</strong>
+        {attachmentError && <div className="error-box" role="alert">{attachmentError}</div>}
+        {attachments.length === 0 && (
+          <div className="muted small">{t(lang, 'noAttachments')}</div>
+        )}
+        {attachments.map((a) => (
+          <div key={a.id} className="attachment-item">
+            {a.mimeType.startsWith('image/') && (
+              <img
+                className="attachment-thumb"
+                src={`data:${a.mimeType};base64,${a.dataBase64}`}
+                alt={a.fileName}
+              />
+            )}
+            <span className="attachment-meta">
+              <span className="attachment-name" title={a.fileName}>{a.fileName}</span>
+              <span className="muted small">
+                {formatBytes(a.size)}
+                {a.createdAt
+                  ? ` / ${new Date(a.createdAt).toLocaleString(localeOf(lang))}`
+                  : ''}
+              </span>
+            </span>
+            <button onClick={() => downloadAttachment(a)}>{t(lang, 'download')}</button>
+            <button
+              className="icon-btn danger"
+              title={t(lang, 'delete')}
+              aria-label={t(lang, 'delete')}
+              onClick={() => {
+                if (window.confirm(tf(lang, 'confirmDeleteAttachment', { name: a.fileName }))) {
+                  deleteAttachment(a.id);
+                }
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        <div className="inline-form">
+          <button onClick={() => fileInputRef.current?.click()}>
+            {t(lang, 'addAttachment')}
+          </button>
+          <span className="muted small">{t(lang, 'attachmentLimitNote')}</span>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              if (e.target.files?.length) void attachFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
         </div>
       </div>
 
       <button
         className="danger-btn"
         onClick={() => {
-          if (window.confirm(`「${task.title}」とサブタスクを削除しますか？`)) {
+          if (window.confirm(tf(lang, 'confirmDeleteTaskWithSubtasks', { name: task.title }))) {
             deleteTask(task.id);
             onSelectTask(null);
           }

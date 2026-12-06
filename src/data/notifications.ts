@@ -3,6 +3,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { acknowledgeReminder, collectDueReminders, getData, snoozeReminder, waitForSave } from './store';
 import type { Reminder } from '../types';
+import { t, tf } from '../i18n';
 
 type Permission = 'browser' | 'enabled' | 'denied' | 'unavailable' | 'unconfigured';
 type Target = Pick<Reminder, 'id' | 'taskId' | 'remindAt' | 'snoozeCount'>;
@@ -35,23 +36,23 @@ async function show(reminders: Reminder[], summary: boolean) {
   const active = reminders.filter(currentReminder);
   if (!active.length) return;
   const { settings, tasks } = getData();
-  const ja = settings.language === 'ja';
+  const lang = settings.language;
   const notify = (body: string, target: Target | null) => invoke('show_reminder_notification', {
     request: {
-      title: ja ? 'Lattice リマインダー' : 'Lattice reminder',
+      title: t(lang, 'reminderNotificationTitle'),
       body, target,
-      acknowledgeLabel: ja ? '確認済み' : 'Acknowledge',
-      snoozeLabel: ja ? '10分延期' : 'Snooze 10 minutes',
+      acknowledgeLabel: t(lang, 'acknowledge'),
+      snoozeLabel: t(lang, 'snooze10mLabel'),
     },
   });
   if (summary) {
-    await notify(ja ? `不在中のリマインダー ${active.length}件` : `${active.length} reminders while away`, null);
+    await notify(tf(lang, 'remindersWhileAway', { count: active.length }), null);
     return;
   }
   for (const item of active) {
     if (!currentReminder(item)) continue;
     const task = tasks.find((task) => task.id === item.taskId);
-    await notify(task?.title ?? (ja ? '削除済みタスク' : 'Deleted task'), {
+    await notify(task?.title ?? t(lang, 'deletedTask'), {
       id: item.id, taskId: item.taskId, remindAt: item.remindAt, snoozeCount: item.snoozeCount,
     });
   }

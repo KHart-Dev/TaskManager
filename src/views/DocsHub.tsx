@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
 import type { AppData, DocumentFormat, Id } from '../types';
-import { t } from '../i18n';
+import { t, tf } from '../i18n';
 import {
   createDocument,
   createFolder,
@@ -60,7 +60,7 @@ export default function DocsHub({ data, onSelectTask }: Props) {
         <div className="inline-form">
           <input
             value={newFolderName}
-            placeholder="新規フォルダ"
+            placeholder={t(lang, 'newFolder')}
             onChange={(e) => setNewFolderName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && newFolderName.trim()) {
@@ -78,7 +78,7 @@ export default function DocsHub({ data, onSelectTask }: Props) {
                 className="icon-btn danger"
                 title={t(lang, 'delete')}
                 onClick={() => {
-                  if (window.confirm(`フォルダ「${folder.name}」を削除しますか？中のドキュメントは未分類へ移動します。`)) {
+                  if (window.confirm(tf(lang, 'confirmDeleteFolder', { name: folder.name }))) {
                     deleteFolder(folder.id);
                   }
                 }}
@@ -90,14 +90,14 @@ export default function DocsHub({ data, onSelectTask }: Props) {
           </div>
         ))}
         <div className="docs-folder">
-          <strong>未分類</strong>
+          <strong>{t(lang, 'uncategorized')}</strong>
           {docsIn(null).map((d) => docButton(d.id, d.title, d.format))}
         </div>
 
         <div className="new-doc">
           <input
             value={newDocTitle}
-            placeholder="新規ドキュメント名"
+            placeholder={t(lang, 'newDocumentName')}
             onChange={(e) => setNewDocTitle(e.target.value)}
           />
           <select
@@ -108,7 +108,7 @@ export default function DocsHub({ data, onSelectTask }: Props) {
             <option value="html">HTML</option>
           </select>
           <select value={newDocFolderId} onChange={(e) => setNewDocFolderId(e.target.value)}>
-            <option value="">未分類</option>
+            <option value="">{t(lang, 'uncategorized')}</option>
             {folders.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -135,7 +135,7 @@ export default function DocsHub({ data, onSelectTask }: Props) {
       <div className="docs-editor">
         {!doc ? (
           <div className="muted">
-            ドキュメントを選択するか、新規作成してください。
+            {t(lang, 'selectOrCreateDocument')}
           </div>
         ) : (
           <>
@@ -157,7 +157,7 @@ export default function DocsHub({ data, onSelectTask }: Props) {
                 value={doc.folderId ?? ''}
                 onChange={(e) => updateDocument(doc.id, { folderId: e.target.value || null })}
               >
-                <option value="">未分類</option>
+                <option value="">{t(lang, 'uncategorized')}</option>
                 {folders.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
@@ -166,19 +166,19 @@ export default function DocsHub({ data, onSelectTask }: Props) {
               </select>
               <div className="view-tabs">
                 <button className={mode === 'edit' ? 'tab active' : 'tab'} onClick={() => setMode('edit')}>
-                  編集
+                  {t(lang, 'edit')}
                 </button>
                 <button className={mode === 'split' ? 'tab active' : 'tab'} onClick={() => setMode('split')}>
-                  両方
+                  {t(lang, 'splitView')}
                 </button>
                 <button className={mode === 'preview' ? 'tab active' : 'tab'} onClick={() => setMode('preview')}>
-                  プレビュー
+                  {t(lang, 'preview')}
                 </button>
               </div>
               <button
                 className="danger-btn"
                 onClick={() => {
-                  if (window.confirm(`「${doc.title}」を削除しますか？`)) {
+                  if (window.confirm(tf(lang, 'confirmDeleteNamed', { name: doc.title }))) {
                     deleteDocument(doc.id);
                     setSelectedDocId(null);
                   }
@@ -194,8 +194,8 @@ export default function DocsHub({ data, onSelectTask }: Props) {
                   value={doc.body}
                   placeholder={
                     doc.format === 'markdown'
-                      ? '# 見出し\n\nMarkdownで記述できます。'
-                      : '<h1>見出し</h1>\n<p>HTMLで記述できます（プレビューはDOMPurifyでサニタイズされます）。</p>'
+                      ? t(lang, 'markdownPlaceholder')
+                      : t(lang, 'htmlPlaceholder')
                   }
                   onChange={(e) => updateDocument(doc.id, { body: e.target.value })}
                 />
@@ -208,13 +208,13 @@ export default function DocsHub({ data, onSelectTask }: Props) {
               )}
             </div>
             <div className="detail-section">
-              <strong>関連タスク</strong>
+              <strong>{t(lang, 'relatedTasks')}</strong>
               {links.map((l) => {
                 const task = data.tasks.find((x) => x.id === l.taskId);
                 return (
                   <div key={l.id} className="inline-row">
                     <button className="link-btn" onClick={() => onSelectTask(l.taskId)}>
-                      {task?.title ?? '(削除済み)'}
+                      {task?.title ?? t(lang, 'deletedItem')}
                     </button>
                     <button className="icon-btn" onClick={() => unlinkDocTask(l.id)}>
                       ✕
@@ -224,7 +224,7 @@ export default function DocsHub({ data, onSelectTask }: Props) {
               })}
               <div className="inline-form">
                 <select value={linkTaskId} onChange={(e) => setLinkTaskId(e.target.value)}>
-                  <option value="">タスクを選択</option>
+                  <option value="">{t(lang, 'selectTask')}</option>
                   {data.tasks.map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.title}
@@ -238,7 +238,7 @@ export default function DocsHub({ data, onSelectTask }: Props) {
                     setLinkTaskId('');
                   }}
                 >
-                  リンク
+                  {t(lang, 'link')}
                 </button>
               </div>
             </div>
