@@ -198,7 +198,7 @@ pub fn show_reminder_notification(
         let target = serde_json::to_string(target).map_err(|error| error.to_string())?;
         super::database(&app)?
             .execute(
-                "INSERT INTO reminder_toasts (token, target) VALUES (?1, ?2)",
+                "INSERT INTO reminder_toasts (token, target, issued_at) VALUES (?1, ?2, unixepoch())",
                 [&token, &target],
             )
             .map_err(|error| error.to_string())?;
