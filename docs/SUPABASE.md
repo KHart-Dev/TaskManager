@@ -81,6 +81,8 @@ create policy "users can update own snapshot"
   ビルドステップで `env:` として渡します。
 - **Windows版**: ビルドする環境で同じ環境変数を設定してから
   `npm run tauri build` を実行します（ビルド成果物に埋め込まれます）。
+  接続先を変更する場合は、`src-tauri/tauri.conf.json` の `csp` と `devCsp` にある
+  `connect-src` の Supabase オリジンを新しい HTTPS オリジンに変更してください。
 - **ローカル開発**: `.env.local` に記載します（コミットしないでください）。
 
 未設定のままビルドした場合は、設定画面に「同期は未設定です」と表示され、

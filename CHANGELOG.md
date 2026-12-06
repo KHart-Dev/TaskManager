@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.1.1
+
+### Added
+
+- Windows 版に Supabase アカウント同期を取り込み、設定の最上部からログインと同期を利用できるようにした。
+- Google Material Icons のインライン SVG を使った UI を Windows 版に取り込んだ。
+
+### Fixed
+
+- Windows 版の WebView から、ビルドに設定した Supabase プロジェクトへ HTTPS 接続できるようにした。
+
+## 0.1.0
+
 ### Fixed
 
 - Windows 通知の対象を解決するための SQLite エントリーを発行から90日で削除する。
