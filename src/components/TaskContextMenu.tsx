@@ -3,6 +3,7 @@ import type { AppData, Id, Priority, Task } from '../types';
 import { t, tf } from '../i18n';
 import { createTask, deleteTask, duplicateTask, updateTask } from '../data/store';
 import { PRIORITY_COLORS, projectStatuses } from '../data/selectors';
+import Icon, { type IconName } from './Icon';
 
 /**
  * タスク用コンテキストメニュー（右クリック）。
@@ -23,6 +24,7 @@ interface MenuItem {
   label: string;
   checked?: boolean;
   danger?: boolean;
+  icon?: IconName;
   colorDot?: string;
   action: () => void;
 }
@@ -88,6 +90,7 @@ function TaskContextMenu({ data, task, x, y, onClose, onSelectTask }: Props) {
     return [
       {
         key: 'open',
+        icon: 'open_in_new',
         label: t(lang, 'openDetail'),
         action: run(() => onSelectTask(task.id)),
       },
@@ -112,6 +115,7 @@ function TaskContextMenu({ data, task, x, y, onClose, onSelectTask }: Props) {
       { key: 'sep-actions', separator: true },
       {
         key: 'add-subtask',
+        icon: 'add_task',
         label: t(lang, 'addSubtask'),
         action: run(() => {
           const id = createTask({
@@ -125,6 +129,7 @@ function TaskContextMenu({ data, task, x, y, onClose, onSelectTask }: Props) {
       },
       {
         key: 'duplicate',
+        icon: 'content_copy',
         label: t(lang, 'duplicate'),
         action: run(() => {
           const id = duplicateTask(task.id, t(lang, 'copySuffix'));
@@ -133,6 +138,7 @@ function TaskContextMenu({ data, task, x, y, onClose, onSelectTask }: Props) {
       },
       {
         key: 'delete',
+        icon: 'delete',
         label: t(lang, 'delete'),
         danger: true,
         action: run(() => {
@@ -236,8 +242,9 @@ function TaskContextMenu({ data, task, x, y, onClose, onSelectTask }: Props) {
             onClick={entry.action}
           >
             <span className="context-menu-check" aria-hidden="true">
-              {entry.checked ? '✓' : ''}
+              {entry.checked ? <Icon name="check" size={14} /> : null}
             </span>
+            {entry.icon && <Icon name={entry.icon} size={16} />}
             {entry.colorDot && (
               <span className="color-dot" style={{ background: entry.colorDot }} />
             )}
