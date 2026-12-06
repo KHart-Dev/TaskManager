@@ -8,6 +8,8 @@ import Sidebar from './components/Sidebar';
 import Toolbar from './components/Toolbar';
 import DetailPanel from './components/DetailPanel';
 import ShortcutHelp from './components/ShortcutHelp';
+import SyncConflictDialog from './components/SyncConflictDialog';
+import { initializeSync } from './data/sync';
 import type { ViewKey } from './uiState';
 import Dashboard from './views/Dashboard';
 import Kanban from './views/Kanban';
@@ -58,6 +60,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = data.settings.theme;
   }, [data.settings.theme]);
+
+  useEffect(() => {
+    initializeSync();
+  }, []);
 
 
   // キーボードショートカット。入力欄にフォーカスがあるときは無効化する。
@@ -239,6 +245,7 @@ export default function App() {
         )}
         <main className="main-area">{renderView()}</main>
       </div>
+      <SyncConflictDialog lang={lang} />
       {showShortcutHelp && (
         <ShortcutHelp lang={lang} onClose={() => setShowShortcutHelp(false)} />
       )}

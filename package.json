@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@tauri-apps/api": "^2.13.0",
     "dompurify": "^3.2.4",
     "react": "^18.3.1",
@@ -21,7 +22,7 @@
     "dev": "vite",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node tests/markdown.test.mjs && node tests/logic.test.mjs && node tests/reminders.test.mjs"
+    "test": "node tests/markdown.test.mjs && node tests/logic.test.mjs && node tests/sync.test.mjs"
   },
   "type": "module",
   "version": "0.1.0"

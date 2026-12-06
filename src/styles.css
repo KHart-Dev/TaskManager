@@ -1042,3 +1042,41 @@ label textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 同期競合ダイアログ */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+
+.dialog {
+  background: var(--card-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  max-width: 560px;
+  width: 100%;
+}
+
+.dialog h3 {
+  margin-top: 0;
+}
+
+.conflict-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .conflict-options {
+    grid-template-columns: 1fr;
+  }
+}
