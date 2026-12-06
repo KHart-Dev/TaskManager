@@ -348,6 +348,34 @@ export function createTask(input: NewTaskInput): Id {
   return id;
 }
 
+/**
+ * タスクを複製する。同じプロジェクト・親・ステータス・優先度・日程・進捗・
+ * 見積もり・タグを引き継ぎ、タイトル末尾に suffix を付ける。
+ * サブタスク・依存関係・リマインダーは複製しない。対象がなければ null。
+ */
+export function duplicateTask(id: Id, suffix: string): Id | null {
+  const source = data.tasks.find((t) => t.id === id);
+  if (!source) return null;
+  const newId = uid();
+  update((d) => {
+    const original = d.tasks.find((t) => t.id === id);
+    if (!original) return;
+    const siblings = d.tasks.filter(
+      (t) => t.projectId === original.projectId && t.parentId === original.parentId,
+    );
+    d.tasks.push({
+      ...original,
+      id: newId,
+      title: `${original.title}${suffix}`,
+      tagIds: [...original.tagIds],
+      sortOrder: siblings.length,
+      createdAt: now(),
+      updatedAt: now(),
+    });
+  });
+  return newId;
+}
+
 /** 自分自身と子孫のID集合。親子循環防止に使う。 */
 export function selfAndDescendantIds(tasks: Task[], rootId: Id): Set<Id> {
   const result = new Set<Id>([rootId]);

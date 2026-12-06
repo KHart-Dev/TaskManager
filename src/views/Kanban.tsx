@@ -9,12 +9,13 @@ import {
   updateStatus,
 } from '../data/store';
 import { PRIORITY_COLORS, projectStatuses } from '../data/selectors';
+import { useTaskContextMenu } from '../components/TaskContextMenu';
 
 interface Props {
   data: AppData;
   projectId: Id | null;
   tasks: Task[];
-  onSelectTask: (id: Id) => void;
+  onSelectTask: (id: Id | null) => void;
 }
 
 const PRIORITY_LABEL_KEY = {
@@ -31,6 +32,7 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
   const [newTitles, setNewTitles] = useState<Record<Id, string>>({});
   const [showStatusManager, setShowStatusManager] = useState(false);
   const [newStatusName, setNewStatusName] = useState('');
+  const contextMenu = useTaskContextMenu(data, onSelectTask);
 
   if (!projectId) {
     return <div className="view muted">{t(lang, 'selectProject')}</div>;
@@ -165,6 +167,7 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                         handleDrop(status.id, task.id);
                       }}
                       onClick={() => onSelectTask(task.id)}
+                      onContextMenu={(e) => contextMenu.open(e, task)}
                     >
                       <div className="kanban-card-title">{task.title}</div>
                       <div className="kanban-card-meta">
@@ -214,6 +217,7 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
           );
         })}
       </div>
+      {contextMenu.element}
     </div>
   );
 }

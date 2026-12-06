@@ -75,6 +75,17 @@ const ja = {
   favorite: 'お気に入り',
   searchResults: '検索結果',
   noResults: '結果がありません',
+  openDetail: '詳細を開く',
+  addSubtask: 'サブタスク追加',
+  duplicate: '複製',
+  copySuffix: ' のコピー',
+  newSubtask: '新しいサブタスク',
+  shortcuts: 'キーボードショートカット',
+  shortcutNewTask: 'タスク追加入力欄へ移動',
+  shortcutSearch: '検索入力欄へ移動',
+  shortcutSwitchView: 'ビュー切替（ダッシュボード〜カレンダー）',
+  shortcutClose: 'メニュー／パネルを閉じる',
+  shortcutHelp: 'ショートカット一覧の表示',
 } as const;
 
 export type MessageKey = keyof typeof ja;
@@ -153,6 +164,17 @@ const en: Record<MessageKey, string> = {
   favorite: 'Favorite',
   searchResults: 'Search results',
   noResults: 'No results',
+  openDetail: 'Open details',
+  addSubtask: 'Add subtask',
+  duplicate: 'Duplicate',
+  copySuffix: ' copy',
+  newSubtask: 'New subtask',
+  shortcuts: 'Keyboard shortcuts',
+  shortcutNewTask: 'Focus the add-task input',
+  shortcutSearch: 'Focus the search input',
+  shortcutSwitchView: 'Switch view (Dashboard to Calendar)',
+  shortcutClose: 'Close menu / panel',
+  shortcutHelp: 'Show shortcut list',
 };
 
 const dict: Record<Language, Record<MessageKey, string>> = { ja, en };

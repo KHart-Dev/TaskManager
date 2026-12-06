@@ -2,11 +2,12 @@ import { useState } from 'react';
 import type { AppData, Id, Task } from '../types';
 import { t } from '../i18n';
 import { PRIORITY_COLORS, PRIORITY_ORDER, projectName, statusName } from '../data/selectors';
+import { useTaskContextMenu } from '../components/TaskContextMenu';
 
 interface Props {
   data: AppData;
   tasks: Task[];
-  onSelectTask: (id: Id) => void;
+  onSelectTask: (id: Id | null) => void;
 }
 
 type SortColumn = 'title' | 'project' | 'status' | 'priority' | 'startDate' | 'dueDate' | 'progress' | 'estimate';
@@ -22,6 +23,7 @@ export default function TableView({ data, tasks, onSelectTask }: Props) {
   const lang = data.settings.language;
   const [sortColumn, setSortColumn] = useState<SortColumn>('dueDate');
   const [ascending, setAscending] = useState(true);
+  const contextMenu = useTaskContextMenu(data, onSelectTask);
 
   const sorted = [...tasks].sort((a, b) => {
     let cmp = 0;
@@ -91,7 +93,12 @@ export default function TableView({ data, tasks, onSelectTask }: Props) {
           </thead>
           <tbody>
             {sorted.map((task) => (
-              <tr key={task.id} onClick={() => onSelectTask(task.id)} className="clickable-row">
+              <tr
+                key={task.id}
+                onClick={() => onSelectTask(task.id)}
+                onContextMenu={(e) => contextMenu.open(e, task)}
+                className="clickable-row"
+              >
                 <td>{task.title}</td>
                 <td>{projectName(data, task.projectId)}</td>
                 <td>{statusName(data, task.statusId)}</td>
@@ -121,6 +128,7 @@ export default function TableView({ data, tasks, onSelectTask }: Props) {
           </tbody>
         </table>
       )}
+      {contextMenu.element}
     </div>
   );
 }

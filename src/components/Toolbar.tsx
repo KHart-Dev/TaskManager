@@ -83,6 +83,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
         </div>
         <div className="toolbar-spacer" />
         <input
+          id="global-search-input"
           className="search-input"
           placeholder={t(lang, 'search')}
           value={ui.searchQuery}
@@ -121,6 +122,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
       </div>
       <div className="toolbar-row">
         <input
+          id="task-add-input"
           placeholder={t(lang, 'addTask')}
           value={newTaskTitle}
           onChange={(e) => setNewTaskTitle(e.target.value)}
