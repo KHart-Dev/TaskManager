@@ -31,6 +31,9 @@ export default function App() {
     searchQuery: '',
     filterStatusId: null,
     filterPriority: null,
+    filterTagId: null,
+    dueFrom: null,
+    dueTo: null,
     sortKey: 'sortOrder',
   });
   const setUi = (patch: Partial<UiState>) =>

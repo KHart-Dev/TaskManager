@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { AppData, Id, Task } from '../types';
 import { t } from '../i18n';
-import { createMilestone, deleteMilestone } from '../data/store';
+import { createMilestone, deleteMilestone, updateSettings } from '../data/store';
 import { isTaskDone, todayStr } from '../data/selectors';
 
 interface Props {
@@ -76,6 +76,14 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
             value={dayWidth}
             onChange={(e) => setDayWidth(Number(e.target.value))}
           />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={data.settings.autoReschedule !== false}
+            onChange={(e) => updateSettings({ autoReschedule: e.target.checked })}
+          />
+          {t(lang, 'autoReschedule')}
         </label>
         {projectId && (
           <span className="inline-form">
@@ -230,7 +238,9 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
         </div>
       )}
       <p className="muted small">
-        依存関係に基づく自動再スケジュールは未実装です。バーは手動で設定した日付を表示します。
+        {lang === 'ja'
+          ? '依存関係（FS）に基づき、先行タスクの日程変更時に後続タスクを自動でずらします（設定でオフにできます）。'
+          : 'Successor tasks shift automatically when a predecessor moves (FS). Can be turned off in Settings.'}
       </p>
     </div>
   );

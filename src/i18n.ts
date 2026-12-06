@@ -86,6 +86,14 @@ const ja = {
   shortcutSwitchView: 'ビュー切替（ダッシュボード〜カレンダー）',
   shortcutClose: 'メニュー／パネルを閉じる',
   shortcutHelp: 'ショートカット一覧の表示',
+  savedViews: '保存済みビュー',
+  saveCurrentView: '現在の条件を保存',
+  savedViewName: 'ビュー名',
+  rename: '名前変更',
+  filterTag: 'タグで絞り込み',
+  dueFrom: '期限（開始）',
+  dueTo: '期限（終了）',
+  autoReschedule: '依存関係で日程を自動調整',
 } as const;
 
 export type MessageKey = keyof typeof ja;
@@ -175,6 +183,14 @@ const en: Record<MessageKey, string> = {
   shortcutSwitchView: 'Switch view (Dashboard to Calendar)',
   shortcutClose: 'Close menu / panel',
   shortcutHelp: 'Show shortcut list',
+  savedViews: 'Saved Views',
+  saveCurrentView: 'Save current filters',
+  savedViewName: 'View name',
+  rename: 'Rename',
+  filterTag: 'Filter by tag',
+  dueFrom: 'Due from',
+  dueTo: 'Due to',
+  autoReschedule: 'Auto-reschedule by dependencies',
 };
 
 const dict: Record<Language, Record<MessageKey, string>> = { ja, en };
