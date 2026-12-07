@@ -5,6 +5,7 @@ import type { Language } from '../types';
 import { localeOf, t, tf } from '../i18n';
 import {
   resetPassword,
+  resendConfirmation,
   signIn,
   signOut,
   signUp,
@@ -122,6 +123,12 @@ export default function AccountSettings({ lang }: Props) {
               onClick={() => void run(() => resetPassword(email), t(lang, 'resetPasswordSent'))}
             >
               {t(lang, 'resetPassword')}
+            </button>
+            <button
+              disabled={busy || !email}
+              onClick={() => void run(() => resendConfirmation(email), t(lang, 'confirmEmailSent'))}
+            >
+              {t(lang, 'resendConfirmation')}
             </button>
           </div>
         </>
