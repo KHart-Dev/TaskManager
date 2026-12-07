@@ -141,6 +141,17 @@ export async function signUp(email: string, password: string): Promise<string | 
   return data.session ? null : 'confirmEmail';
 }
 
+export async function resendConfirmation(email: string): Promise<string | null> {
+  const supabase = getClient();
+  if (!supabase) return 'unconfigured';
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: authRedirectTo() },
+  });
+  return error ? error.message : null;
+}
+
 export async function signIn(email: string, password: string): Promise<string | null> {
   const supabase = getClient();
   if (!supabase) return 'unconfigured';
