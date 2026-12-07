@@ -1425,3 +1425,19 @@ label textarea {
   color: var(--text);
   background: var(--bg-hover);
 }
+
+/* タグの視認性 */
+.tag-chip {
+  font-weight: 600;
+  padding: 1px 8px;
+}
+.tag-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.kanban-card-meta {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}

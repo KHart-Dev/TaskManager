@@ -262,7 +262,8 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
         <strong>{t(lang, 'tags')}</strong>
         <div className="tag-list">
           {taskTags.map((tag) => (
-            <span key={tag.id} className="tag-chip" style={{ borderColor: tag.color }}>
+            <span key={tag.id} className="tag-chip" style={{ borderColor: tag.color, background: `color-mix(in srgb, ${tag.color} 16%, transparent)` }}>
+              <span className="tag-dot" style={{ background: tag.color }} />
               {tag.name}
               <button
                 className="icon-btn"
@@ -276,6 +277,23 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
           ))}
         </div>
         <div className="inline-form">
+          <select
+            value=""
+            aria-label={t(lang, 'tags')}
+            onChange={(e) => {
+              const id = e.target.value;
+              if (id && !task.tagIds.includes(id)) {
+                updateTask(task.id, { tagIds: [...task.tagIds, id] });
+              }
+            }}
+          >
+            <option value="">{lang === 'ja' ? '既存のタグから選ぶ' : 'Choose an existing tag'}</option>
+            {data.tags
+              .filter((tag) => !task.tagIds.includes(tag.id))
+              .map((tag) => (
+                <option key={tag.id} value={tag.id}>{tag.name}</option>
+              ))}
+          </select>
           <input
             value={tagName}
             placeholder={t(lang, 'tagName')}
