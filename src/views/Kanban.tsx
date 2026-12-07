@@ -198,6 +198,12 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                         {task.dueDate && <span className="muted">{task.dueDate}</span>}
                         {childCount > 0 && <span className="muted">{tf(lang, 'childCount', { count: childCount })}</span>}
                         {task.progress > 0 && <span className="muted">{task.progress}%</span>}
+                        {taskTags.map((tag) => (
+                          <span key={tag.id} className="tag-chip" style={{ borderColor: tag.color, background: `color-mix(in srgb, ${tag.color} 16%, transparent)` }}>
+                            <span className="tag-dot" style={{ background: tag.color }} />
+                            {tag.name}
+                          </span>
+                        ))}
                       </div>
                       {childCount > 0 && (
                         <ul className="kanban-checklist" onClick={(event) => event.stopPropagation()}>
@@ -215,15 +221,6 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                             );
                           })}
                         </ul>
-                      )}
-                      {taskTags.length > 0 && (
-                        <div className="tag-list">
-                          {taskTags.map((tag) => (
-                            <span key={tag.id} className="tag-chip" style={{ borderColor: tag.color }}>
-                              {tag.name}
-                            </span>
-                          ))}
-                        </div>
                       )}
                     </article>
                   );
