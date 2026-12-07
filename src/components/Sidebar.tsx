@@ -12,6 +12,7 @@ import {
 } from '../data/store';
 import type { Priority, SavedView } from '../types';
 import Icon from './Icon';
+import { useSyncState } from '../data/sync';
 
 interface Props {
   data: AppData;
@@ -23,6 +24,7 @@ const PROJECT_COLORS = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#7c3aed', '
 
 export default function Sidebar({ data, ui, setUi }: Props) {
   const lang = data.settings.language;
+  const sync = useSyncState();
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<Id | null>(null);
   const [editName, setEditName] = useState('');
@@ -298,6 +300,16 @@ export default function Sidebar({ data, ui, setUi }: Props) {
       </div>
 
       <div className="sidebar-spacer" />
+      <button
+        className="nav-item account-nav"
+        onClick={() => setUi({ view: 'settings', selectedTaskId: null })}
+        title={sync.email ?? t(lang, 'account')}
+      >
+        <Icon name="account_circle" size={22} />
+        <span className="account-nav-label">
+          {sync.email ?? (lang === 'ja' ? 'アカウント' : 'Account')}
+        </span>
+      </button>
       <button
         className={ui.view === 'settings' ? 'nav-item active' : 'nav-item'}
         onClick={() => setUi({ view: 'settings', selectedTaskId: null })}

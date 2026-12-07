@@ -16,6 +16,15 @@ import {
 } from './syncLogic';
 
 const META_KEY = 'lattice-sync-meta-v1';
+export const AUTO_LOGIN_KEY = 'lattice.autoLogin';
+export const ACCOUNT_CHOICE_KEY = 'lattice.accountChoice';
+
+export function autoLoginEnabled(): boolean {
+  try { return localStorage.getItem(AUTO_LOGIN_KEY) !== '0'; } catch { return true; }
+}
+export function setAutoLogin(enabled: boolean) {
+  try { localStorage.setItem(AUTO_LOGIN_KEY, enabled ? '1' : '0'); } catch { /* noop */ }
+}
 const UPLOAD_DEBOUNCE_MS = 2000;
 
 export type SyncStatus =
@@ -400,6 +409,8 @@ export function initializeSync() {
   const supabase = getClient();
   if (!supabase) return;
 
+  // 自動ログインが無効なら、保存済みセッションを破棄して未ログインで開始する。
+  if (!autoLoginEnabled()) void supabase.auth.signOut();
   subscribeDataChanges(scheduleUpload);
   window.addEventListener('online', () => void syncNow());
 
