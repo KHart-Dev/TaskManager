@@ -7,189 +7,394 @@
     <title>Lattice — 個人開発者向けタスク・プロジェクト・ナレッジ管理</title>
     <style>
       :root {
-        --bg: #ffffff;
-        --bg-subtle: #f6f7f9;
-        --border: #d6dae1;
-        --text: #1a1d23;
-        --text-muted: #646c7a;
+        --bg: #f7f8fb;
+        --surface: #ffffff;
+        --surface-2: #eef1f7;
+        --border: #dde2ec;
+        --text: #14181f;
+        --muted: #5d6675;
         --accent: #2563eb;
-        --accent-bg: #e3ecfd;
+        --accent-2: #7c3aed;
+        --accent-soft: #e3ecfd;
         --on-accent: #ffffff;
         --warn-bg: #fdf3e3;
         --warn-border: #e5c07b;
+        --shadow: 0 24px 60px rgba(20, 30, 60, 0.14);
+        --radius: 14px;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #16181d;
-          --bg-subtle: #1e2128;
-          --border: #363c47;
-          --text: #e6e8ec;
-          --text-muted: #9aa3b2;
+          --bg: #0e1015;
+          --surface: #171a21;
+          --surface-2: #1e222c;
+          --border: #2b313e;
+          --text: #e8eaf0;
+          --muted: #9aa3b2;
           --accent: #5b8cff;
-          --accent-bg: #22304f;
-          --on-accent: #10131a;
+          --accent-2: #a78bfa;
+          --accent-soft: #22304f;
+          --on-accent: #0d1220;
           --warn-bg: #2e2a1c;
           --warn-border: #8a6d2f;
+          --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
         }
       }
       * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
       body {
         margin: 0;
         background: var(--bg);
         color: var(--text);
         font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
-        font-size: 15px;
-        line-height: 1.7;
+        font-size: 15.5px;
+        line-height: 1.75;
       }
-      .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px 64px; }
-      header { padding: 56px 0 8px; }
-      h1 { font-size: 40px; margin: 0; letter-spacing: 0.02em; }
-      .tagline { color: var(--text-muted); font-size: 17px; margin: 8px 0 0; }
-      h2 {
-        font-size: 20px;
-        margin: 44px 0 12px;
-        padding-bottom: 6px;
+      a { color: var(--accent); }
+
+      /* ---------- ナビ ---------- */
+      .nav {
+        position: sticky; top: 0; z-index: 10;
+        backdrop-filter: blur(10px);
+        background: color-mix(in srgb, var(--bg) 82%, transparent);
         border-bottom: 1px solid var(--border);
       }
-      p { margin: 10px 0; }
-      .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 8px; }
+      .nav-inner {
+        max-width: 1080px; margin: 0 auto; padding: 12px 20px;
+        display: flex; align-items: center; gap: 20px;
+      }
+      .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+      .logo-mark {
+        width: 30px; height: 30px; border-radius: 8px; flex: none;
+        background:
+          linear-gradient(var(--on-accent), var(--on-accent)) center / 2px 18px no-repeat,
+          linear-gradient(var(--on-accent), var(--on-accent)) center / 18px 2px no-repeat,
+          linear-gradient(135deg, var(--accent), var(--accent-2));
+      }
+      .nav nav { margin-left: auto; display: flex; gap: 18px; align-items: center; }
+      .nav nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+      .nav nav a:hover { color: var(--text); }
+      .nav .btn { padding: 7px 16px; font-size: 14px; }
+
+      /* ---------- ヒーロー ---------- */
+      .hero {
+        position: relative; overflow: hidden;
+        background:
+          radial-gradient(720px 380px at 85% -10%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 65%),
+          radial-gradient(820px 420px at 8% -20%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 65%);
+      }
+      .hero::before {
+        content: ""; position: absolute; inset: 0;
+        background-image:
+          linear-gradient(var(--border) 1px, transparent 1px),
+          linear-gradient(90deg, var(--border) 1px, transparent 1px);
+        background-size: 44px 44px;
+        opacity: 0.35;
+        mask-image: linear-gradient(to bottom, black, transparent 78%);
+        -webkit-mask-image: linear-gradient(to bottom, black, transparent 78%);
+      }
+      .hero-inner {
+        position: relative; max-width: 1080px; margin: 0 auto;
+        padding: 72px 20px 56px;
+        display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center;
+      }
+      .badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--accent-soft); color: var(--accent);
+        border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+        border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600;
+      }
+      .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+      h1 { font-size: 52px; line-height: 1.15; margin: 18px 0 6px; letter-spacing: 0.01em; }
+      h1 .grad {
+        background: linear-gradient(92deg, var(--accent), var(--accent-2));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .tagline { font-size: 19px; font-weight: 600; margin: 0 0 12px; }
+      .lead { color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; }
       .btn {
-        display: inline-block;
-        padding: 10px 22px;
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 12px 24px; border-radius: 10px;
         border: 1px solid var(--accent);
-        border-radius: 6px;
-        background: var(--accent);
-        color: var(--on-accent);
-        font-weight: 600;
-        text-decoration: none;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: var(--on-accent); font-weight: 700; text-decoration: none;
+        transition: transform 0.12s ease, opacity 0.12s ease;
       }
-      .btn.secondary { background: var(--bg); color: var(--accent); }
-      .btn:hover { opacity: 0.88; }
-      .note { color: var(--text-muted); font-size: 13.5px; }
-      .warn {
-        background: var(--warn-bg);
-        border: 1px solid var(--warn-border);
-        border-radius: 6px;
-        padding: 12px 16px;
-        margin: 16px 0;
-        font-size: 14px;
+      .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+      .btn.secondary { background: var(--surface); color: var(--accent); border-color: var(--border); }
+      .note { color: var(--muted); font-size: 13.5px; margin-top: 14px; }
+
+      /* ---------- アプリのモック ---------- */
+      .mock {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        overflow: hidden; font-size: 12.5px;
       }
-      .warn p { margin: 4px 0; }
+      .mock-bar {
+        display: flex; align-items: center; gap: 6px;
+        padding: 10px 14px; border-bottom: 1px solid var(--border);
+        background: var(--surface-2);
+      }
+      .mock-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+      .mock-bar span { margin-left: 8px; color: var(--muted); font-weight: 600; }
+      .mock-body { display: grid; grid-template-columns: 118px 1fr; min-height: 300px; }
+      .mock-side { border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+      .mock-side div { padding: 5px 9px; border-radius: 7px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+      .mock-side .on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+      .mock-main { padding: 14px; }
+      .mock-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+      .mock-tabs span { padding: 3px 11px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+      .mock-tabs .on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+      .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .col { background: var(--surface-2); border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 8px; }
+      .col h4 { margin: 0 2px 2px; font-size: 11.5px; color: var(--muted); letter-spacing: 0.04em; }
+      .card {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 10px; line-height: 1.45;
+      }
+      .card b { display: block; font-size: 12.5px; }
+      .card small { color: var(--muted); }
+      .tag { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; margin-top: 5px; }
+      .tag.a { background: var(--accent-soft); color: var(--accent); }
+      .tag.b { background: color-mix(in srgb, var(--accent-2) 16%, transparent); color: var(--accent-2); }
+      .tag.c { background: color-mix(in srgb, #16a34a 16%, transparent); color: #16a34a; }
+      .bar { height: 5px; border-radius: 3px; background: var(--surface-2); margin-top: 7px; overflow: hidden; }
+      .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+      /* ---------- 本文 ---------- */
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 72px; }
+      section { margin-top: 64px; }
+      h2 { font-size: 27px; margin: 0 0 6px; letter-spacing: 0.01em; }
+      .sub { color: var(--muted); margin: 0 0 22px; }
       .features {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        gap: 12px;
-        margin: 16px 0;
-        padding: 0;
-        list-style: none;
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 14px; margin: 0; padding: 0; list-style: none;
       }
       .features li {
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 14px 16px;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 18px 20px;
+        transition: transform 0.12s ease, border-color 0.12s ease;
       }
-      .features strong { display: block; margin-bottom: 4px; }
-      .features span { color: var(--text-muted); font-size: 13.5px; }
-      table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
-      th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
-      th { background: var(--bg-subtle); white-space: nowrap; }
-      ul.plain { padding-left: 22px; }
+      .features li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+      .features .ic {
+        width: 36px; height: 36px; border-radius: 10px; margin-bottom: 10px;
+        display: grid; place-items: center; font-size: 18px;
+        background: var(--accent-soft); color: var(--accent);
+      }
+      .features strong { display: block; margin-bottom: 4px; font-size: 16px; }
+      .features span { color: var(--muted); font-size: 14px; }
+
+      .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .panel {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 22px 24px;
+      }
+      .panel h3 { margin: 0 0 8px; font-size: 18px; }
+      .panel p, .panel li { color: var(--muted); font-size: 14.5px; }
+      .panel ul { padding-left: 20px; margin: 8px 0; }
+      .panel li { margin: 5px 0; }
+      .warn {
+        background: var(--warn-bg); border: 1px solid var(--warn-border);
+        border-radius: 10px; padding: 12px 16px; margin-top: 14px; font-size: 14px;
+      }
+      .warn p { margin: 4px 0; }
+      table { border-collapse: collapse; width: 100%; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+      th, td { border: 1px solid var(--border); padding: 11px 16px; text-align: left; vertical-align: top; font-size: 14.5px; }
+      th { background: var(--surface-2); white-space: nowrap; width: 170px; }
+      ul.plain { padding-left: 22px; color: var(--muted); }
       ul.plain li { margin: 6px 0; }
-      a { color: var(--accent); }
+      .cta {
+        margin-top: 64px; text-align: center;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), color-mix(in srgb, var(--accent-2) 14%, var(--surface)));
+        border: 1px solid var(--border); border-radius: 18px; padding: 44px 24px;
+      }
+      .cta h2 { margin-bottom: 8px; }
+      .cta p { color: var(--muted); margin: 0 0 22px; }
+      .cta .actions { justify-content: center; }
       footer {
-        margin-top: 56px;
-        padding-top: 16px;
-        border-top: 1px solid var(--border);
-        color: var(--text-muted);
-        font-size: 13px;
+        border-top: 1px solid var(--border); margin-top: 64px; padding: 24px 20px 40px;
+        color: var(--muted); font-size: 13px; text-align: center;
+      }
+      footer a { color: var(--muted); margin: 0 8px; }
+      @media (max-width: 860px) {
+        .hero-inner { grid-template-columns: 1fr; padding-top: 48px; }
+        h1 { font-size: 40px; }
+        .panels { grid-template-columns: 1fr; }
+        .nav nav a:not(.btn) { display: none; }
       }
       @media (max-width: 560px) {
-        h1 { font-size: 32px; }
-        header { padding-top: 36px; }
-        .btn { flex: 1 1 100%; text-align: center; }
+        .btn { flex: 1 1 100%; justify-content: center; }
+        .mock-body { grid-template-columns: 1fr; }
+        .mock-side { display: none; }
       }
     </style>
   </head>
   <body>
+    <div class="nav">
+      <div class="nav-inner">
+        <a class="logo" href="./"><span class="logo-mark"></span>Lattice</a>
+        <nav>
+          <a href="#features">機能</a>
+          <a href="#windows">Windows版</a>
+          <a href="#browser">ブラウザ版</a>
+          <a href="https://github.com/KHart-Dev/TaskManager/blob/main/docs/MANUAL.md">マニュアル</a>
+          <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest">ダウンロード</a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-inner">
+        <div>
+          <span class="badge"><span class="dot"></span>最新版 v0.1.2 ・ アプリ内アップデート対応</span>
+          <h1><span class="grad">Lattice</span></h1>
+          <p class="tagline">個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ</p>
+          <p class="lead">
+            情報収集から計画立案、実装タスクの分解、進捗管理までを一元化する開発ワークスペース。
+            カンバン・ツリー・テーブル・ガント・カレンダーの全ビューが同じタスクデータを共有し、
+            ゲーム開発やソフトウェア開発の長期ロードマップ管理に向いています。
+          </p>
+          <div class="actions">
+            <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest/download/Lattice_0.1.2_x64-setup.exe">⬇ Windows版 v0.1.2 をダウンロード</a>
+            <a class="btn secondary" href="./app/">ブラウザで使う</a>
+          </div>
+          <p class="note">Windows版はインストーラー（NSIS）形式。v0.1.2以降はアプリ内から更新できます。ブラウザ版はインストール不要で、スマートフォンからも利用できます。</p>
+        </div>
+
+        <div class="mock" aria-hidden="true">
+          <div class="mock-bar"><i></i><i></i><i></i><span>Lattice — NexusEngine 開発</span></div>
+          <div class="mock-body">
+            <div class="mock-side">
+              <div class="on">▦ ダッシュボード</div>
+              <div>▤ プロジェクト</div>
+              <div>✓ タスク</div>
+              <div>▥ カレンダー</div>
+              <div>✎ ドキュメント</div>
+              <div>⚙ 設定</div>
+            </div>
+            <div class="mock-main">
+              <div class="mock-tabs">
+                <span class="on">カンバン</span><span>ツリー</span><span>テーブル</span><span>ガント</span><span>カレンダー</span>
+              </div>
+              <div class="board">
+                <div class="col">
+                  <h4>未着手</h4>
+                  <div class="card"><b>レイトレーシング対応</b><small>サブタスク 0/6</small><br /><span class="tag b">レンダリング</span></div>
+                  <div class="card"><b>物理エンジン統合</b><small>見積もり 3日</small><br /><span class="tag a">エンジン</span></div>
+                </div>
+                <div class="col">
+                  <h4>進行中</h4>
+                  <div class="card"><b>エディタUI改善</b><small>進捗 65%</small><div class="bar"><i style="width:65%"></i></div><span class="tag a">ツール</span></div>
+                  <div class="card"><b>アニメーション編集</b><small>サブタスク 4/9</small><br /><span class="tag b">アニメーション</span></div>
+                </div>
+                <div class="col">
+                  <h4>完了</h4>
+                  <div class="card"><b>入力システム</b><small>完了</small><br /><span class="tag c">エンジン</span></div>
+                  <div class="card"><b>シェーダーキャッシュ</b><small>完了</small><br /><span class="tag c">レンダリング</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="wrap">
-      <header>
-        <h1>Lattice</h1>
-        <p class="tagline">個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ</p>
-        <p>
-          情報収集から計画立案、実装タスクの分解、進捗管理までを一元化する開発ワークスペースです。
-          カンバン・ツリー・テーブル・ガント・カレンダーの全ビューが同じタスクデータを共有し、
-          ゲーム開発やソフトウェア開発の長期ロードマップ管理に向いています。
-        </p>
+      <section id="features">
+        <h2>主な機能</h2>
+        <p class="sub">Quire・Notion・Linear・Trello・Obsidianの長所を、個人開発者のワークフローに合わせて組み合わせました。</p>
+        <ul class="features">
+          <li><div class="ic">▦</div><strong>5つのビュー</strong><span>カンバン／ツリー／テーブル／ガント／カレンダー。全ビューが同一データを共有し、ドラッグ＆ドロップや列ソートに対応。</span></li>
+          <li><div class="ic">≣</div><strong>多階層サブタスク</strong><span>タスクを何階層でも分解でき、親子の循環参照は防止されます。カスタムステータス・優先度・タグ・見積もり・進捗も管理可能。</span></li>
+          <li><div class="ic">⇄</div><strong>依存関係と自動再スケジュール</strong><span>先行・後続タスクの依存を設定でき、先行タスクの日程変更は後続へ自動で伝播します（オン/オフ可）。</span></li>
+          <li><div class="ic">◔</div><strong>リマインダー通知</strong><span>Windows版はOS通知に対応。通知から詳細表示・確認済み・延期ができ、不在中の分は次回起動時にまとめて復元されます。</span></li>
+          <li><div class="ic">✎</div><strong>情報・アイデアハブ</strong><span>フォルダ管理、Markdown／HTML編集とプレビュー、ドキュメントとタスクの双方向リンク。</span></li>
+          <li><div class="ic">✦</div><strong>AIタスク分解</strong><span>タスクをサブタスク候補へ分解し、プレビュー確認後に一括作成。Windows版ではAIプロバイダー接続にも対応します。</span></li>
+          <li><div class="ic">⇪</div><strong>添付ファイル</strong><span>タスクにファイルを添付でき、画像はサムネイル表示。上限は1ファイル5MB・合計20MBです。</span></li>
+          <li><div class="ic">⇌</div><strong>アカウント同期</strong><span>メール認証でログインすると、Windows版・ブラウザ版・スマートフォン間でデータを同期できます。</span></li>
+          <li><div class="ic">⌘</div><strong>右クリック／ショートカット</strong><span>タスクの右クリック操作と、n（追加）・/（検索）・1〜6（ビュー切替）などのキーボードショートカット。</span></li>
+          <li><div class="ic">▤</div><strong>SavedView</strong><span>フィルター・ソート・表示ビューの組み合わせを名前付きで保存し、ワンクリックで適用できます。</span></li>
+          <li><div class="ic">⟳</div><strong>アプリ内アップデート</strong><span>v0.1.2以降、起動時の自動チェックと設定画面から、新バージョンへアプリ内で更新できます。</span></li>
+          <li><div class="ic">◐</div><strong>その他</strong><span>ダッシュボード、グローバル検索、マイルストーン、JSONバックアップ・復元、ダーク/ライト、日本語/英語切替。</span></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>使い方を選ぶ</h2>
+        <p class="sub">データはまず手元に保存されます。同期は任意です。</p>
+        <div class="panels">
+          <div class="panel" id="windows">
+            <h3>Windows版（推奨）</h3>
+            <p>
+              最新版 <strong>v0.1.2</strong> のインストーラーをダウンロードできます。
+              データはPC内の SQLite に保存され、再起動後も保持されます。
+              OS通知、AIプロバイダー接続、アプリ内アップデートが使えます。
+              インストール時はスタートメニューのショートカットを作成してください（Windows通知の利用に必要です）。
+            </p>
+            <div class="actions" style="margin-top:16px">
+              <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest/download/Lattice_0.1.2_x64-setup.exe">⬇ v0.1.2 をダウンロード</a>
+            </div>
+            <div class="warn">
+              <p><strong>SmartScreen警告について</strong></p>
+              <p>
+                インストーラーは未署名のため、初回実行時に「WindowsによってPCが保護されました」という警告が表示される場合があります。
+                「詳細情報」をクリックし、「実行」を選ぶとインストールを続けられます。
+              </p>
+            </div>
+          </div>
+          <div class="panel" id="browser">
+            <h3>ブラウザ版</h3>
+            <p>インストールなしでそのまま利用できます。スマートフォンのブラウザでも開けます。</p>
+            <ul>
+              <li>データはブラウザ内（localStorage）に保存されます。設定画面でアカウントを作成・ログインすると、Windows版やスマートフォンと同期できます。</li>
+              <li>ログインしない場合は端末内保存のみで、移行にはJSONバックアップの書き出し／復元を使えます。</li>
+              <li>ブラウザのサイトデータを削除するとデータも消えるため、定期的なJSONバックアップをおすすめします。</li>
+              <li>OS通知とAIプロバイダー接続はWindows版のみ。ブラウザ版ではアプリ内通知とローカル簡易分解が使えます。</li>
+            </ul>
+            <div class="actions" style="margin-top:16px">
+              <a class="btn secondary" href="./app/">ブラウザで使う</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>動作環境</h2>
+        <p class="sub">軽量で、個人のPCでも快適に動きます。</p>
+        <table>
+          <tr><th>Windows版</th><td>Windows 10 / 11（x64）。インストーラーは未署名です。最新版 v0.1.2。</td></tr>
+          <tr><th>ブラウザ版</th><td>最新の Chrome / Edge / Firefox / Safari など。スマートフォンのブラウザでも利用できます。</td></tr>
+        </table>
+      </section>
+
+      <section>
+        <h2>既知の制約</h2>
+        <p class="sub">正直にお伝えします。</p>
+        <ul class="plain">
+          <li>アプリ完全終了中の定刻通知は対象外です（起動中の通知と、再起動時の不在分復元に対応）。</li>
+          <li>添付ファイルの上限は1ファイル5MB・合計20MBです。</li>
+          <li>Markdown変換は参照リンクなど一部記法が未対応です。</li>
+          <li>Windowsインストーラーは未署名のため、SmartScreen警告が出る場合があります。</li>
+        </ul>
+      </section>
+
+      <div class="cta">
+        <h2>Lattice を始める</h2>
+        <p>最新版 v0.1.2 はアプリ内アップデート対応。まずはブラウザ版で試すこともできます。</p>
         <div class="actions">
-          <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest">Windows版をダウンロード</a>
+          <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest/download/Lattice_0.1.2_x64-setup.exe">⬇ Windows版 v0.1.2</a>
           <a class="btn secondary" href="./app/">ブラウザで使う</a>
         </div>
-        <p class="note">Windows版はインストーラー（NSIS）形式です。ブラウザ版はインストール不要で、スマートフォンからも利用できます。</p>
-      </header>
-
-      <h2>主な機能</h2>
-      <ul class="features">
-        <li><strong>5つのビュー</strong><span>カンバン／ツリー／テーブル／ガント／カレンダー。全ビューが同一データを共有し、ドラッグ＆ドロップや列ソートに対応。</span></li>
-        <li><strong>多階層サブタスク</strong><span>タスクを何階層でも分解でき、親子の循環参照は防止されます。カスタムステータス・優先度・タグ・見積もり・進捗も管理可能。</span></li>
-        <li><strong>依存関係と自動再スケジュール</strong><span>先行・後続タスクの依存を設定でき、先行タスクの日程変更は後続へ自動で伝播します（オン/オフ可）。</span></li>
-        <li><strong>リマインダー通知</strong><span>Windows版はOS通知に対応。通知から詳細表示・確認済み・10分延期ができ、不在中の分は次回起動時にまとめて復元されます。</span></li>
-        <li><strong>情報・アイデアハブ</strong><span>フォルダ管理、Markdown／HTML編集とプレビュー、ドキュメントとタスクの双方向リンク。</span></li>
-        <li><strong>AIタスク分解</strong><span>タスクをサブタスク候補へ分解し、プレビュー確認後に一括作成。Windows版ではAIプロバイダー接続にも対応します。</span></li>
-        <li><strong>添付ファイル</strong><span>タスクにファイルを添付でき、画像はサムネイル表示。上限は1ファイル5MB・合計20MBです。</span></li>
-        <li><strong>SavedView（保存済みビュー）</strong><span>フィルター・ソート・表示ビューの組み合わせを名前付きで保存し、ワンクリックで適用できます。</span></li>
-        <li><strong>右クリックメニュー／ショートカット</strong><span>タスクの右クリック操作と、n（追加）・/（検索）・1〜6（ビュー切替）などのキーボードショートカット。</span></li>
-        <li><strong>その他</strong><span>ダッシュボード、グローバル検索、マイルストーン、JSONバックアップ・復元、ダーク/ライト、日本語/英語切替。</span></li>
-      </ul>
-
-      <h2>Windows版について</h2>
-      <p>
-        ダウンロードボタンから GitHub Releases の最新版インストーラーを取得できます。
-        データはPC内の SQLite に保存され、再起動後も保持されます。
-        インストール時はスタートメニューのショートカットを作成してください（Windows通知の利用に必要です）。
-      </p>
-      <div class="warn">
-        <p><strong>SmartScreen警告について</strong></p>
-        <p>
-          インストーラーは未署名のため、初回実行時に「WindowsによってPCが保護されました」という警告が表示される場合があります。
-          「詳細情報」をクリックし、「実行」を選ぶとインストールを続けられます。
-        </p>
       </div>
-
-      <h2>ブラウザ版について</h2>
-      <p>
-        「ブラウザで使う」から、インストールなしでそのまま利用できます。スマートフォンのブラウザでも開けます。
-      </p>
-      <ul class="plain">
-        <li>データはお使いのブラウザ内（localStorage）に保存されます。設定画面でアカウントを作成・ログインすると、Windows版やスマートフォンとデータを同期できます。ログインしない場合は端末内保存のみで、移行にはJSONバックアップの書き出し／復元を使えます。</li>
-        <li>ブラウザのサイトデータを削除するとデータも消えるため、定期的なJSONバックアップをおすすめします。</li>
-        <li>OS通知とAIプロバイダー接続はWindows版のみの機能です。ブラウザ版ではアプリ内通知とローカル簡易分解が使えます。</li>
-      </ul>
-
-      <h2>動作環境</h2>
-      <table>
-        <tr><th>Windows版</th><td>Windows 10 / 11（x64）。インストーラーは未署名です。</td></tr>
-        <tr><th>ブラウザ版</th><td>最新の Chrome / Edge / Firefox / Safari など。スマートフォンのブラウザでも利用できます。</td></tr>
-      </table>
-
-      <h2>既知の制約</h2>
-      <ul class="plain">
-        <li>アプリ完全終了中の定刻通知は対象外です（起動中の通知と、再起動時の不在分復元に対応）。</li>
-        <li>添付ファイルの上限は1ファイル5MB・合計20MBです。</li>
-        <li>Markdown変換は参照リンクなど一部記法が未対応です。</li>
-        <li>Windowsインストーラーは未署名のため、SmartScreen警告が出る場合があります。</li>
-      </ul>
-
-      <h2>ドキュメント</h2>
-      <ul class="plain">
-        <li><a href="https://github.com/KHart-Dev/TaskManager/blob/main/docs/MANUAL.md">利用マニュアル</a></li>
-        <li><a href="https://github.com/KHart-Dev/TaskManager">GitHubリポジトリ</a></li>
-        <li><a href="https://github.com/KHart-Dev/TaskManager/releases">リリース一覧</a></li>
-      </ul>
-
-      <footer>
-        <p>Lattice — 個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ</p>
-      </footer>
     </div>
+
+    <footer>
+      <p>Lattice — 個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ</p>
+      <p>
+        <a href="https://github.com/KHart-Dev/TaskManager/blob/main/docs/MANUAL.md">利用マニュアル</a>
+        <a href="https://github.com/KHart-Dev/TaskManager">GitHubリポジトリ</a>
+        <a href="https://github.com/KHart-Dev/TaskManager/releases">リリース一覧</a>
+      </p>
+    </footer>
   </body>
 </html>
