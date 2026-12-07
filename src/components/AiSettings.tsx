@@ -3,6 +3,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { clearAiSettings, endpoints, providerLabels, readAiSettings, saveAiSettings, testAiConnection,
   type Provider, type ProviderSettings, type PublicAiSettings } from '../data/ai';
 import type { Language } from '../types';
+import PasswordInput from './PasswordInput';
 
 const defaults: ProviderSettings = { provider: 'openai', model: '', endpoint: endpoints.openai };
 
@@ -67,7 +68,7 @@ export default function AiSettings({ lang }: { lang: Language }) {
               </label>
             ) : (
               <label>API {ja ? 'キー' : 'key'}
-                <input type="password" autoComplete="off" spellCheck={false} maxLength={2048}
+                <PasswordInput autoComplete="off" spellCheck={false} maxLength={2048}
                   value={apiKey} onChange={(e) => setApiKey(e.target.value)}
                   placeholder={saved?.hasKey && saved.settings.provider === draft.provider
                     ? (ja ? '空欄なら保存済みキーを使用' : 'Leave blank to keep the saved key') : undefined} />
