@@ -4,6 +4,7 @@
 
 - Muse：Web 版の実装・改善、UI/UX 設計、設計ドキュメント管理、コードレビュー。
 - Codex：H-001・H-002 は完了。PR #7 のレビューとマージを確認済み。Issue #8 の通知データ保守は `feature/codex-toast-retention` で担当。
+- Codex：カンバン操作とタスク詳細の幅調整は `feature/codex-task-card-controls` で担当。Windows の WebView2 で HTML5 のカードドラッグを使うため、Tauri のネイティブドロップハンドラーを無効化する。添付はファイル選択で行う。
 
 同一ファイルや同一機能を両者が同時に編集しない。担当範囲を変更したら本ファイルへ記録する。
 

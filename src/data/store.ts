@@ -412,6 +412,9 @@ export function deleteTask(id: Id) {
  * beforeTaskId が null なら末尾へ。
  */
 export function moveTask(taskId: Id, statusId: Id, beforeTaskId: Id | null) {
+  const current = data.tasks.find((task) => task.id === taskId);
+  if (!current || beforeTaskId === taskId ||
+      !data.statuses.some((status) => status.id === statusId && status.projectId === current.projectId)) return;
   update((d) => {
     const task = d.tasks.find((t) => t.id === taskId);
     if (!task) return;
