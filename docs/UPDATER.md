@@ -8,7 +8,7 @@ GitHub Releases の `latest.json` をエンドポイントにします。
 ## 仕組み
 
 - 起動時に自動チェックし、更新があればバナーと設定画面に表示します。
-- 設定画面から「ダウンロードしてインストール」→ 完了後に再起動で反映されます。
+- 設定画面から「ダウンロードしてインストール」を実行します。Windows ではインストーラーの起動時にアプリが終了します。
 - 更新ファイルは署名検証され、署名が一致しないものはインストールされません。
 
 ## 開発者 / Codex が行う作業
@@ -84,28 +84,29 @@ tauri-plugin-process = "2"
    npm run tauri build
    ```
 
-3. 生成物を確認する。NSIS の場合、`src-tauri/target/release/bundle/nsis/` に
-   インストーラー（`Lattice_x.y.z_x64-setup.exe`）、アップデート用アーカイブ
-   （`Lattice_x.y.z_x64-setup.nsis.zip`）とその署名（`.nsis.zip.sig`）ができます。
+3. 生成物を確認する。Tauri 2 の `createUpdaterArtifacts: true` では
+   インストーラー（`Lattice_x.y.z_x64-setup.exe`）とその署名（`.exe.sig`）が作成されます。
+   x64 ターゲットを明示した場合、出力先は `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/` です。
+   ZIP 形式も配布する場合は、同じインストーラーの `.nsis.zip` を用意して別途署名します。
 4. `latest.json` を作成する。`signature` には `.sig` ファイルの中身をそのまま入れ、
    `url` は Release 添付ファイルのダウンロードURLにします。
 
    ```json
    {
-     "version": "0.1.1",
+     "version": "0.1.2",
      "notes": "変更点の説明",
      "pub_date": "2026-12-07T00:00:00Z",
      "platforms": {
        "windows-x86_64": {
-         "signature": "（.nsis.zip.sig の中身）",
-         "url": "https://github.com/KHart-Dev/TaskManager/releases/download/v0.1.1/Lattice_0.1.1_x64-setup.nsis.zip"
+         "signature": "（.exe.sig の中身）",
+         "url": "https://github.com/KHart-Dev/TaskManager/releases/download/v0.1.2/Lattice_0.1.2_x64-setup.exe"
        }
      }
    }
    ```
 
-5. GitHub Release（タグ `v0.1.1`）を作成し、インストーラー、`.nsis.zip`、
-   `.sig`、`latest.json` を添付して公開する。
+5. GitHub Release を下書きで作成し、インストーラー、対応する `.sig`、`latest.json` を添付します。
+   ZIP 形式を用意した場合は ZIP と対応する署名も添付します。公開は開発者が行います。
    エンドポイントは `releases/latest/download/latest.json` なので、
    最新 Release に `latest.json` が含まれていれば自動で参照されます。
 

@@ -3,6 +3,8 @@ import { isTauri } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
+import { getData, waitForSave } from './store';
+import { t } from '../i18n';
 
 /**
  * アプリ内アップデート（Windows版のみ）。
@@ -77,13 +79,14 @@ export function checkForUpdateOnStartup(): void {
 
 /** ダウンロードしてインストールする。完了後は再起動待ち状態になる。 */
 export async function downloadAndInstall(): Promise<void> {
-  if (!pendingUpdate) return;
-  const version = pendingUpdate.version;
+  const update = pendingUpdate;
+  if (!update || state.phase === 'downloading') return;
+  const version = update.version;
   let downloaded = 0;
   let total: number | null = null;
   setState({ phase: 'downloading', percent: null });
   try {
-    await pendingUpdate.downloadAndInstall((event) => {
+    await update.download((event) => {
       if (event.event === 'Started') {
         total = event.data.contentLength ?? null;
       } else if (event.event === 'Progress') {
@@ -94,6 +97,10 @@ export async function downloadAndInstall(): Promise<void> {
         });
       }
     });
+    if (!(await waitForSave())) {
+      throw new Error(t(getData().settings.language, 'saveErrorBanner'));
+    }
+    await update.install();
     pendingUpdate = null;
     setState({ phase: 'readyToRestart', version });
   } catch (error) {
