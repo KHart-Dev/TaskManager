@@ -184,6 +184,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(
             notifications::activate_from_arguments,
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(notifications::NotificationState::default())
         .setup(|app| {
             notifications::queue_startup_activation(app.handle());

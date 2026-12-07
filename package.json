@@ -27,5 +27,5 @@
     "test": "node tests/markdown.test.mjs && node tests/logic.test.mjs && node tests/sync.test.mjs"
   },
   "type": "module",
-  "version": "0.1.0"
+  "version": "0.1.2"
 }

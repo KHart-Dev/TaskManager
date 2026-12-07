@@ -7,7 +7,10 @@
   ],
   "permissions": [
     "core:event:default",
+    "core:app:allow-version",
     "core:window:allow-destroy",
+    "process:allow-restart",
+    "updater:default",
     "allow-load-snapshot",
     "allow-save-snapshot",
     "allow-notification-permission",
