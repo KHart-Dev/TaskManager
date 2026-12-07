@@ -5,6 +5,7 @@ import { applyFilterSort, projectName, scopedTasks, statusName } from './data/se
 import type { UiState } from './uiState';
 import { t } from './i18n';
 import Sidebar from './components/Sidebar';
+import SidebarFrame, { clampSidebarWidth } from './components/SidebarFrame';
 import Toolbar from './components/Toolbar';
 import DetailPanel from './components/DetailPanel';
 import DetailPanelFrame from './components/DetailPanelFrame';
@@ -30,7 +31,18 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationFailure, setNotificationFailure] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
-  const [detailWidth, setDetailWidth] = useState(340);
+  const [detailWidth, setDetailWidth] = useState(() => {
+    const saved = Number(localStorage.getItem('lattice.detailWidth'));
+    return saved >= 280 && saved <= 800 ? saved : 340;
+  });
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    const saved = Number(localStorage.getItem('lattice.sidebarWidth'));
+    return saved ? clampSidebarWidth(saved) : 220;
+  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem('lattice.sidebarCollapsed') === '1',
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [ui, setUiState] = useState<UiState>({
     scope: { kind: 'home' },
     view: 'dashboard',
@@ -43,8 +55,11 @@ export default function App() {
     dueTo: null,
     sortKey: 'sortOrder',
   });
-  const setUi = (patch: Partial<UiState>) =>
+  const setUi = (patch: Partial<UiState>) => {
     setUiState((prev) => ({ ...prev, ...patch }));
+    // モバイルのドロワーは、移動したら自動で隠す
+    if (patch.scope || patch.view) setDrawerOpen(false);
+  };
 
   const openReminderTask = useCallback((id: string | null) => {
     const snapshot = getData();
@@ -70,6 +85,16 @@ export default function App() {
     initializeSync();
     checkForUpdateOnStartup();
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem('lattice.detailWidth', String(detailWidth));
+  }, [detailWidth]);
+  useEffect(() => {
+    localStorage.setItem('lattice.sidebarWidth', String(sidebarWidth));
+  }, [sidebarWidth]);
+  useEffect(() => {
+    localStorage.setItem('lattice.sidebarCollapsed', sidebarCollapsed ? '1' : '0');
+  }, [sidebarCollapsed]);
 
 
   // キーボードショートカット。入力欄にフォーカスがあるときは無効化する。
@@ -239,11 +264,21 @@ export default function App() {
 
   return (
     <div className="app">
-      <Sidebar data={data} ui={ui} setUi={setUi} />
+      <SidebarFrame
+        width={sidebarWidth}
+        collapsed={sidebarCollapsed}
+        drawerOpen={drawerOpen}
+        onResize={setSidebarWidth}
+        onToggleCollapsed={() => setSidebarCollapsed((v) => !v)}
+        onCloseDrawer={() => setDrawerOpen(false)}
+      >
+        <Sidebar data={data} ui={ui} setUi={setUi} />
+      </SidebarFrame>
       <div className="main-column">
         <Toolbar data={data} ui={ui} setUi={setUi} showNotifications={showNotifications}
           onToggleNotifications={() => setShowNotifications((visible) => !visible)}
-          onOpenReminder={openReminderTask} notificationFailure={notificationFailure} />
+          onOpenReminder={openReminderTask} notificationFailure={notificationFailure}
+          onToggleSidebar={() => setDrawerOpen((v) => !v)} />
         {saveError && (
           <p className="error-box" role="alert">
             {t(lang, 'saveErrorBanner')}

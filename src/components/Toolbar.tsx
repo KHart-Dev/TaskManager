@@ -15,6 +15,7 @@ interface Props {
   onToggleNotifications: () => void;
   onOpenReminder: (taskId: string) => void;
   notificationFailure: boolean;
+  onToggleSidebar: () => void;
 }
 
 const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree' | 'table' | 'gantt' | 'calendar'; icon: IconName }> = [
@@ -27,7 +28,7 @@ const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree'
 ];
 
 export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNotifications,
-  onOpenReminder, notificationFailure }: Props) {
+  onOpenReminder, notificationFailure, onToggleSidebar }: Props) {
   const lang = data.settings.language;
   const [newTaskTitle, setNewTaskTitle] = useState('');
 
@@ -70,6 +71,9 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
   return (
     <header className="toolbar">
       <div className="toolbar-row">
+        <button className="sidebar-menu-btn" onClick={onToggleSidebar} aria-label="メニュー">
+          <Icon name="menu" />
+        </button>
         <span className="breadcrumb">{scopeLabel}</span>
         <div className="view-tabs">
           {VIEW_TABS.map((tab) => (

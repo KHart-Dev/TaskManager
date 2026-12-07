@@ -1207,3 +1207,193 @@ label textarea {
   color: var(--text-muted);
   margin: 4px 0 8px;
 }
+
+/* サイドバーの外枠（幅調整・折りたたみ・モバイルドロワー） */
+.sidebar-frame {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  min-height: 0;
+}
+.sidebar-frame .sidebar {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.sidebar-frame.collapsed {
+  width: 28px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.sidebar-toggle {
+  position: absolute;
+  top: 10px;
+  right: 4px;
+  z-index: 5;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 15px;
+  line-height: 1;
+}
+.sidebar-frame.collapsed .sidebar-toggle {
+  right: 2px;
+}
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 6;
+  touch-action: none;
+}
+.sidebar-resizer:hover,
+.sidebar-resizer:focus-visible {
+  background: var(--accent-bg);
+  outline: none;
+}
+.sidebar-backdrop {
+  display: none;
+}
+.sidebar-menu-btn {
+  display: none;
+  align-items: center;
+  padding: 6px 8px;
+}
+
+/* モバイル（スマートフォン）対応 */
+@media (max-width: 760px) {
+  :root {
+    font-size: 15px;
+  }
+  .sidebar-menu-btn {
+    display: inline-flex;
+  }
+  /* サイドバーは自動で隠れ、ハンバーガーでドロワー表示 */
+  .sidebar-frame {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(300px, 84vw) !important;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+  }
+  .sidebar-frame.drawer-open {
+    transform: translateX(0);
+  }
+  .sidebar-frame.collapsed {
+    width: min(300px, 84vw) !important;
+  }
+  .sidebar-toggle,
+  .sidebar-resizer {
+    display: none;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(0, 0, 0, 0.45);
+    border: none;
+    border-radius: 0;
+    padding: 0;
+  }
+  .nav-item {
+    padding: 11px 10px;
+    font-size: 15px;
+  }
+  /* ツールバー */
+  .toolbar {
+    padding: 8px 10px;
+  }
+  .breadcrumb {
+    font-size: 16px;
+  }
+  .view-tabs {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .view-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab {
+    padding: 9px 12px;
+    white-space: nowrap;
+  }
+  .search-wrap {
+    flex: 1;
+    min-width: 120px;
+  }
+  .search-input {
+    width: 100%;
+  }
+  #task-add-input {
+    flex: 1;
+    min-width: 140px;
+  }
+  /* iOSの自動ズーム防止とタップしやすさ */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    padding: 8px 10px;
+  }
+  button {
+    padding: 8px 12px;
+  }
+  .view {
+    padding: 10px;
+  }
+  /* カンバンは横スクロール＋スナップ */
+  .kanban {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+  }
+  .kanban-column {
+    scroll-snap-align: start;
+    min-width: 78vw;
+  }
+  /* テーブルは横スクロール */
+  .task-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* 詳細パネルは全画面オーバーレイ */
+  .detail-frame {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    width: 100vw !important;
+    background: var(--bg);
+  }
+  .detail-resizer {
+    display: none;
+  }
+  .detail-panel {
+    flex: 1;
+    min-width: 0;
+  }
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+  .notification-panel {
+    width: min(360px, 92vw);
+  }
+}
