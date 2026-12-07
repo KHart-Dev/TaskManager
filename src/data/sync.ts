@@ -118,10 +118,24 @@ let syncInFlight: Promise<void> | null = null;
 let uploadTimer: number | undefined;
 let pendingServerPayload: { payload: AppData; info: ServerSnapshotInfo } | null = null;
 
+const PUBLIC_APP_URL = 'https://khart-dev.github.io/TaskManager/app/';
+
+/** 認証メールのリンク先。Web版は現在のURL、Windows版は公開ブラウザ版へ戻す。 */
+function authRedirectTo(): string {
+  if (typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol)) {
+    return window.location.origin + window.location.pathname;
+  }
+  return PUBLIC_APP_URL;
+}
+
 export async function signUp(email: string, password: string): Promise<string | null> {
   const supabase = getClient();
   if (!supabase) return 'unconfigured';
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: authRedirectTo() },
+  });
   if (error) return error.message;
   // メール確認が有効なプロジェクトではセッションが返らない。
   return data.session ? null : 'confirmEmail';
@@ -143,9 +157,9 @@ export async function signOut(): Promise<void> {
 export async function resetPassword(email: string): Promise<string | null> {
   const supabase = getClient();
   if (!supabase) return 'unconfigured';
-  const redirectTo =
-    typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined;
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: authRedirectTo(),
+  });
   return error ? error.message : null;
 }
 
