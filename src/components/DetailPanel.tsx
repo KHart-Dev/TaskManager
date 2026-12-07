@@ -146,16 +146,19 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
       </div>
       {error && <div className="error-box">{error}</div>}
 
-      <label>
-        {t(lang, 'title')}
+      <label className="detail-title-label">
         <input
+          className="detail-title"
+          aria-label={t(lang, 'title')}
           value={task.title}
           onChange={(e) => updateTask(task.id, { title: e.target.value })}
         />
       </label>
-      <label>
-        {t(lang, 'description')}
+      <label className="detail-description-label">
         <textarea
+          className="detail-description"
+          aria-label={t(lang, 'description')}
+          placeholder={lang === 'ja' ? '説明を追加…' : 'Add a description…'}
           rows={4}
           value={task.description}
           onChange={(e) => updateTask(task.id, { description: e.target.value })}

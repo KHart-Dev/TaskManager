@@ -1480,3 +1480,89 @@ label textarea {
   padding: 10px;
   font-weight: 600;
 }
+
+/* シンプル化: ツールバーのフィルター折りたたみ */
+.filter-toggle.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.toolbar-filters {
+  padding-top: 2px;
+}
+#task-add-input {
+  flex: 1;
+  max-width: 420px;
+  padding: 7px 10px;
+}
+
+/* シンプル化: Notion風タスク詳細 */
+.detail-panel {
+  background: var(--bg);
+  padding: 18px 22px;
+  gap: 14px;
+}
+.detail-header {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.detail-title-label,
+.detail-description-label {
+  gap: 0;
+}
+.detail-title {
+  border: none;
+  background: transparent;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 4px;
+}
+.detail-title:hover,
+.detail-title:focus {
+  background: var(--bg-subtle);
+  outline: none;
+}
+.detail-description {
+  border: none;
+  background: transparent;
+  padding: 4px;
+  margin-left: -4px;
+  border-radius: 4px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.detail-description:hover,
+.detail-description:focus {
+  background: var(--bg-subtle);
+  outline: none;
+}
+.detail-panel label {
+  font-size: 12.5px;
+}
+.detail-panel select,
+.detail-panel input:not(.detail-title):not([type='range']):not([type='checkbox']) {
+  border-color: transparent;
+  background: transparent;
+  padding: 5px 6px;
+  margin-left: -6px;
+}
+.detail-panel select:hover,
+.detail-panel input:not(.detail-title):not([type='range']):not([type='checkbox']):hover,
+.detail-panel select:focus,
+.detail-panel input:not(.detail-title):not([type='range']):not([type='checkbox']):focus {
+  background: var(--bg-subtle);
+  border-color: var(--border);
+  outline: none;
+}
+.detail-section {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.detail-section > strong {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+}

@@ -31,6 +31,9 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
   onOpenReminder, notificationFailure, onToggleSidebar }: Props) {
   const lang = data.settings.language;
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilterCount = [ui.filterStatusId, ui.filterPriority, ui.filterTagId, ui.dueFrom, ui.dueTo]
+    .filter(Boolean).length;
 
   const currentProjectId =
     ui.scope.kind === 'project' ? ui.scope.projectId : data.projects[0]?.id;
@@ -144,7 +147,19 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           <Icon name="add_task" />
           {t(lang, 'addTask')}
         </button>
-        <Icon name="filter_list" />
+        <div className="toolbar-spacer" />
+        <button
+          className={showFilters || activeFilterCount > 0 ? 'btn-with-icon filter-toggle active' : 'btn-with-icon filter-toggle'}
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+        >
+          <Icon name="filter_list" />
+          {lang === 'ja' ? 'フィルター' : 'Filters'}
+          {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+        </button>
+      </div>
+      {showFilters && (
+      <div className="toolbar-row toolbar-filters">
         {statuses.length > 0 && (
           <select
             value={ui.filterStatusId ?? ''}
@@ -212,7 +227,16 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           <option value="title">{t(lang, 'sortBy')}: {t(lang, 'title')}</option>
           <option value="progress">{t(lang, 'sortBy')}: {t(lang, 'progress')}</option>
         </select>
+        {activeFilterCount > 0 && (
+          <button
+            className="link-btn"
+            onClick={() => setUi({ filterStatusId: null, filterPriority: null, filterTagId: null, dueFrom: null, dueTo: null })}
+          >
+            {lang === 'ja' ? 'フィルターをクリア' : 'Clear filters'}
+          </button>
+        )}
       </div>
+      )}
     </header>
   );
 }
