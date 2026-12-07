@@ -11,6 +11,9 @@ import {
   signUp,
   syncNow,
   useSyncState,
+  autoLoginEnabled,
+  setAutoLogin,
+  ACCOUNT_CHOICE_KEY,
 } from '../data/sync';
 
 interface Props {
@@ -24,6 +27,7 @@ export default function AccountSettings({ lang }: Props) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [autoLogin, setAutoLoginState] = useState(autoLoginEnabled);
 
   if (sync.status === 'unconfigured') {
     return (
@@ -42,6 +46,9 @@ export default function AccountSettings({ lang }: Props) {
       if (result === 'confirmEmail') setMessage(t(lang, 'confirmEmailSent'));
       else if (result) setMessage(result);
       else if (successMessage) setMessage(successMessage);
+      if (!result) {
+        try { localStorage.setItem(ACCOUNT_CHOICE_KEY, 'account'); } catch { /* noop */ }
+      }
     } finally {
       setBusy(false);
     }
@@ -102,6 +109,17 @@ export default function AccountSettings({ lang }: Props) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+          </label>
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={autoLogin}
+              onChange={(e) => {
+                setAutoLoginState(e.target.checked);
+                setAutoLogin(e.target.checked);
+              }}
+            />
+            {lang === 'ja' ? '次回もこのアカウントで自動ログインする' : 'Stay signed in on this device'}
           </label>
           <div className="inline-form">
             <button

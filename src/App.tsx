@@ -11,7 +11,8 @@ import DetailPanel from './components/DetailPanel';
 import DetailPanelFrame from './components/DetailPanelFrame';
 import ShortcutHelp from './components/ShortcutHelp';
 import SyncConflictDialog from './components/SyncConflictDialog';
-import { initializeSync } from './data/sync';
+import { initializeSync, useSyncState, ACCOUNT_CHOICE_KEY } from './data/sync';
+import AccountSettings from './components/AccountSettings';
 import { checkForUpdateOnStartup, useUpdateState } from './data/updater';
 import { tf } from './i18n';
 import type { ViewKey } from './uiState';
@@ -43,6 +44,10 @@ export default function App() {
     () => localStorage.getItem('lattice.sidebarCollapsed') === '1',
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const sync = useSyncState();
+  const [accountChoice, setAccountChoice] = useState<string | null>(() => {
+    try { return localStorage.getItem(ACCOUNT_CHOICE_KEY); } catch { return 'local'; }
+  });
   const [ui, setUiState] = useState<UiState>({
     scope: { kind: 'home' },
     view: 'dashboard',
@@ -291,6 +296,33 @@ export default function App() {
         )}
         <main className="main-area">{renderView()}</main>
       </div>
+      {!accountChoice && !sync.email && (
+        <div className="welcome-overlay" role="dialog" aria-modal="true" aria-label={lang === 'ja' ? 'アカウント認証' : 'Account sign-in'}>
+          <div className="welcome-card">
+            <h2>Lattice へようこそ</h2>
+            <p className="muted">
+              {lang === 'ja'
+                ? 'アカウントを作成・ログインすると、Windows版・ブラウザ版・スマートフォン間でデータを同期できます。アカウントなしでも、この端末内だけでそのまま使えます。'
+                : 'Sign in to sync across devices, or continue locally without an account.'}
+            </p>
+            <AccountSettings lang={lang} />
+            <button
+              className="welcome-skip"
+              onClick={() => {
+                try { localStorage.setItem(ACCOUNT_CHOICE_KEY, 'local'); } catch { /* noop */ }
+                setAccountChoice('local');
+              }}
+            >
+              {lang === 'ja' ? 'アカウントなしで使う（この端末内のみ）' : 'Continue without an account'}
+            </button>
+            <p className="muted small">
+              {lang === 'ja'
+                ? 'あとから左下のアカウントアイコンでいつでも設定できます。'
+                : 'You can set up an account anytime from the account icon.'}
+            </p>
+          </div>
+        </div>
+      )}
       <SyncConflictDialog lang={lang} />
       {showShortcutHelp && (
         <ShortcutHelp lang={lang} onClose={() => setShowShortcutHelp(false)} />
