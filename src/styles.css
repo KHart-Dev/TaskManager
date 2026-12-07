@@ -1397,3 +1397,31 @@ label textarea {
     width: min(360px, 92vw);
   }
 }
+
+/* パスワード表示切替 */
+.password-wrap {
+  position: relative;
+  display: block;
+}
+.password-wrap input {
+  width: 100%;
+  padding-right: 38px;
+}
+.password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+}
+.password-toggle:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}

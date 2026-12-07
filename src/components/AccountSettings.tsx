@@ -1,4 +1,5 @@
 import Icon from './Icon';
+import PasswordInput from './PasswordInput';
 import { useState } from 'react';
 import type { Language } from '../types';
 import { localeOf, t, tf } from '../i18n';
@@ -95,8 +96,7 @@ export default function AccountSettings({ lang }: Props) {
           </label>
           <label>
             {t(lang, 'password')}
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
