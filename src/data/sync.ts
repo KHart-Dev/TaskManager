@@ -127,7 +127,7 @@ let syncInFlight: Promise<void> | null = null;
 let uploadTimer: number | undefined;
 let pendingServerPayload: { payload: AppData; info: ServerSnapshotInfo } | null = null;
 
-const PUBLIC_APP_URL = 'https://khart-dev.github.io/TaskManager/app/';
+const PUBLIC_APP_URL = 'https://lattice-anu.pages.dev/app/';
 
 /** 認証メールのリンク先。Web版は現在のURL、Windows版は公開ブラウザ版へ戻す。 */
 function authRedirectTo(): string {
