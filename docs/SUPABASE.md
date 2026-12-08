@@ -64,7 +64,7 @@ create policy "users can update own snapshot"
   リンクを開く必要があります。アプリ側はその旨を表示します。
 - パスワードリセットのリンク先は、アプリを開いている URL に戻ります。
   **Authentication → URL Configuration** の Site URL と Redirect URLs に
-  公開サイトの URL（例: `https://khart-dev.github.io/TaskManager/app/`）を
+  公開サイトの URL（例: `https://lattice-anu.pages.dev/app/`）を
   登録してください。
 
 ### 4. 環境変数の設定
