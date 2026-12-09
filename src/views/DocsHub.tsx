@@ -13,6 +13,7 @@ import {
   updateProject,
 } from '../data/store';
 import { markdownToHtml } from '../markdown';
+import { exportToVault, importFromVault } from '../obsidian';
 
 interface Props {
   data: AppData;
@@ -60,6 +61,44 @@ export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc
   return (
     <div className="view docs-hub">
       <div className="docs-list">
+        <div className="inline-form obsidian-actions">
+          <button
+            title={lang === 'ja' ? 'Obsidian VaultフォルダへMarkdownで書き出す' : 'Export to an Obsidian vault folder'}
+            onClick={async () => {
+              try {
+                const result = await exportToVault(data);
+                window.alert(
+                  result === 'folder'
+                    ? (lang === 'ja' ? 'Vaultの Lattice フォルダへ書き出しました' : 'Exported to the Lattice folder in your vault')
+                    : (lang === 'ja' ? 'Markdownファイルをダウンロードしました' : 'Downloaded a Markdown file'),
+                );
+              } catch {
+                // フォルダ選択のキャンセルなどは何もしない
+              }
+            }}
+          >
+            📤 {lang === 'ja' ? 'Obsidianへ書き出し' : 'Export to Obsidian'}
+          </button>
+          <label className="obsidian-import">
+            📥 {lang === 'ja' ? 'Obsidianから取り込み' : 'Import from Obsidian'}
+            <input
+              type="file"
+              accept=".md"
+              multiple
+              hidden
+              onChange={async (e) => {
+                if (!e.target.files || e.target.files.length === 0) return;
+                const result = await importFromVault(data, e.target.files);
+                window.alert(
+                  lang === 'ja'
+                    ? `取り込み完了：新規 ${result.created}件、更新 ${result.updated}件`
+                    : `Imported: ${result.created} created, ${result.updated} updated`,
+                );
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
         <div className="inline-form">
           <input
             value={newFolderName}
