@@ -1722,3 +1722,91 @@ input[type='radio'] {
     transition: transform var(--dur-slow) var(--ease-out-quint);
   }
 }
+
+/* 積極的なアニメーション: カードのスタッガー表示とガントのゲージ伸長 */
+@keyframes lattice-card-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes lattice-gauge {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.kanban-card,
+.stat-card,
+.dashboard-grid > .panel,
+.tree-row,
+.docs-folder,
+.notification-item,
+.attachment-item {
+  animation: lattice-card-in 420ms var(--ease-out-quint) backwards;
+}
+
+/* 列・グリッド内での順次表示（上限以降は同時） */
+.kanban-cards > .kanban-card:nth-child(1),
+.stat-row > .stat-card:nth-child(1),
+.dashboard-grid > .panel:nth-child(1) { animation-delay: 0ms; }
+.kanban-cards > .kanban-card:nth-child(2),
+.stat-row > .stat-card:nth-child(2),
+.dashboard-grid > .panel:nth-child(2) { animation-delay: 45ms; }
+.kanban-cards > .kanban-card:nth-child(3),
+.stat-row > .stat-card:nth-child(3),
+.dashboard-grid > .panel:nth-child(3) { animation-delay: 90ms; }
+.kanban-cards > .kanban-card:nth-child(4),
+.stat-row > .stat-card:nth-child(4),
+.dashboard-grid > .panel:nth-child(4) { animation-delay: 135ms; }
+.kanban-cards > .kanban-card:nth-child(5),
+.dashboard-grid > .panel:nth-child(5) { animation-delay: 180ms; }
+.kanban-cards > .kanban-card:nth-child(6),
+.dashboard-grid > .panel:nth-child(6) { animation-delay: 225ms; }
+.kanban-cards > .kanban-card:nth-child(7) { animation-delay: 270ms; }
+.kanban-cards > .kanban-card:nth-child(8) { animation-delay: 315ms; }
+.kanban-cards > .kanban-card:nth-child(9) { animation-delay: 360ms; }
+.kanban-cards > .kanban-card:nth-child(10) { animation-delay: 405ms; }
+.kanban-cards > .kanban-card:nth-child(n + 11) { animation-delay: 450ms; }
+
+/* カンバン列自体も左から順に */
+.kanban-column {
+  animation: lattice-fade-slide 480ms var(--ease-out-quint) backwards;
+}
+.kanban > .kanban-column:nth-child(2) { animation-delay: 60ms; }
+.kanban > .kanban-column:nth-child(3) { animation-delay: 120ms; }
+.kanban > .kanban-column:nth-child(4) { animation-delay: 180ms; }
+.kanban > .kanban-column:nth-child(5) { animation-delay: 240ms; }
+.kanban > .kanban-column:nth-child(n + 6) { animation-delay: 300ms; }
+
+/* ガント（タイムライン）のバーと進捗ゲージが左から伸びる */
+.gantt-bar,
+.gantt-progress {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: lattice-gauge 640ms var(--ease-out-quint) both;
+}
+
+.gantt-row:hover .gantt-bar {
+  filter: brightness(1.12);
+}
+
+.gantt-bar {
+  transition: filter var(--dur) var(--ease-out-quint);
+}
+
+/* カレンダーのタスクチップ */
+.calendar-task {
+  animation: lattice-card-in 360ms var(--ease-out-quint) backwards;
+}
+
+/* テーブルの行 */
+.task-table tbody tr {
+  animation: lattice-fade-slide 360ms var(--ease-out-quint) backwards;
+}
+.task-table tbody tr:nth-child(2) { animation-delay: 30ms; }
+.task-table tbody tr:nth-child(3) { animation-delay: 60ms; }
+.task-table tbody tr:nth-child(4) { animation-delay: 90ms; }
+.task-table tbody tr:nth-child(5) { animation-delay: 120ms; }
+.task-table tbody tr:nth-child(6) { animation-delay: 150ms; }
+.task-table tbody tr:nth-child(7) { animation-delay: 180ms; }
+.task-table tbody tr:nth-child(8) { animation-delay: 210ms; }
+.task-table tbody tr:nth-child(n + 9) { animation-delay: 240ms; }

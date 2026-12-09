@@ -209,6 +209,8 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
                     {task.title.length > 24 ? `${task.title.slice(0, 24)}…` : task.title}
                   </text>
                   <rect
+                    className="gantt-bar"
+                    style={{ animationDelay: `${Math.min(i, 20) * 40}ms` }}
                     x={bx}
                     y={by}
                     width={bw}
@@ -219,6 +221,8 @@ export default function GanttView({ data, projectId, tasks, onSelectTask }: Prop
                   />
                   {task.progress > 0 && (
                     <rect
+                      className="gantt-progress"
+                      style={{ animationDelay: `${120 + Math.min(i, 20) * 40}ms` }}
                       x={bx}
                       y={by}
                       width={(bw * task.progress) / 100}
