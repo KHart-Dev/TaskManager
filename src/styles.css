@@ -1846,3 +1846,78 @@ input[type='radio'] {
   animation-duration: 480ms;
   transform-origin: center;
 }
+
+/* ホバー時のアニメーション（easeOutQuint） */
+.kanban-card:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.13);
+  border-color: var(--accent);
+}
+
+.stat-card,
+.dashboard-grid > .panel,
+.docs-folder {
+  transition:
+    transform 220ms var(--ease-out-quint),
+    border-color 220ms var(--ease-out-quint),
+    box-shadow 220ms var(--ease-out-quint),
+    background-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.stat-card:hover,
+.dashboard-grid > .panel:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
+  border-color: var(--accent);
+}
+
+.docs-folder:hover {
+  transform: translateX(3px);
+  border-color: var(--accent);
+}
+
+.nav-item:hover,
+.project-row:hover {
+  transform: translateX(2px);
+}
+
+.tree-row {
+  transition:
+    background-color var(--dur-fast) var(--ease-out-quint),
+    transform 220ms var(--ease-out-quint);
+}
+
+.tree-row:hover {
+  transform: translateX(3px);
+}
+
+.tab:hover,
+.calendar-task:hover,
+.tag-chip:hover {
+  transform: translateY(-1px) scale(1.03);
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.icon-btn:hover:not(:disabled) {
+  transform: scale(1.12);
+}
+
+.calendar-cell {
+  transition: background-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.clickable-row:hover,
+.context-menu-item:hover {
+  transform: translateX(2px);
+}
+
+.gantt-row:hover .gantt-label {
+  font-weight: 700;
+}
