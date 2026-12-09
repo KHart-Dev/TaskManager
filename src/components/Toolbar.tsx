@@ -102,6 +102,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
             setUi({ searchQuery: e.target.value, view: e.target.value ? 'search' : ui.view })
           }
           />
+          <kbd className="search-kbd" aria-hidden="true">/</kbd>
         </span>
         <div className="notification-wrap">
           <button className="btn-with-icon" aria-expanded={showNotifications} onClick={onToggleNotifications}>
@@ -143,7 +144,7 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           }}
           disabled={!currentProjectId}
         />
-        <button className="btn-with-icon" onClick={addTask} disabled={!currentProjectId}>
+        <button className="btn-with-icon btn-primary" onClick={addTask} disabled={!currentProjectId}>
           <Icon name="add_task" />
           {t(lang, 'addTask')}
         </button>
