@@ -2227,3 +2227,69 @@ button:active:not(:disabled) {
   box-shadow: 0 -3px 0 var(--accent), 0 8px 20px rgba(0, 0, 0, 0.14);
   transform: translateY(2px);
 }
+
+/* タスク追加ウィンドウ */
+.task-add-dialog {
+  width: min(480px, 92vw);
+  padding: 22px 24px;
+}
+
+.task-add-dialog h3 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.task-add-title {
+  width: 100%;
+  font-size: 16px;
+  padding: 10px 12px;
+}
+
+.task-add-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.task-add-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.task-add-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.task-add-actions .muted {
+  margin-right: auto;
+}
+
+.kanban-add-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1.5px dashed var(--border);
+  background: none;
+  color: var(--text-muted);
+  font-weight: 600;
+  transition: border-color var(--dur-fast) var(--ease-out-quint), color var(--dur-fast) var(--ease-out-quint), transform var(--dur-fast) var(--ease-out-quint), background-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.kanban-add-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+  .task-add-fields { grid-template-columns: 1fr; }
+}

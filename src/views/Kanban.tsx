@@ -3,7 +3,6 @@ import type { AppData, Id, Task } from '../types';
 import { t, tf } from '../i18n';
 import {
   createStatus,
-  createTask,
   deleteStatus,
   moveTask,
   updateStatus,
@@ -17,6 +16,7 @@ interface Props {
   projectId: Id | null;
   tasks: Task[];
   onSelectTask: (id: Id | null) => void;
+  onAddTask: (statusId: Id) => void;
 }
 
 const PRIORITY_LABEL_KEY = {
@@ -26,11 +26,10 @@ const PRIORITY_LABEL_KEY = {
   urgent: 'priorityUrgent',
 } as const;
 
-export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) {
+export default function Kanban({ data, projectId, tasks, onSelectTask, onAddTask }: Props) {
   const lang = data.settings.language;
   const dragTaskId = useRef<Id | null>(null);
   const [dropTarget, setDropTarget] = useState<{ statusId: Id; beforeId: Id | null } | null>(null);
-  const [newTitles, setNewTitles] = useState<Record<Id, string>>({});
   const [showStatusManager, setShowStatusManager] = useState(false);
   const [newStatusName, setNewStatusName] = useState('');
   const contextMenu = useTaskContextMenu(data, onSelectTask);
@@ -239,22 +238,9 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                   );
                 })}
               </div>
-              <div className="inline-form">
-                <input
-                  value={newTitles[status.id] ?? ''}
-                  placeholder={t(lang, 'addTask')}
-                  onChange={(e) =>
-                    setNewTitles({ ...newTitles, [status.id]: e.target.value })
-                  }
-                  onKeyDown={(e) => {
-                    const title = (newTitles[status.id] ?? '').trim();
-                    if (e.key === 'Enter' && title) {
-                      createTask({ projectId, parentId: null, title, statusId: status.id });
-                      setNewTitles({ ...newTitles, [status.id]: '' });
-                    }
-                  }}
-                />
-              </div>
+              <button className="kanban-add-btn" onClick={() => onAddTask(status.id)}>
+                ＋ {t(lang, 'addTask')}
+              </button>
             </section>
           );
         })}

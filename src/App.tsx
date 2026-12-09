@@ -11,6 +11,7 @@ import DetailPanel from './components/DetailPanel';
 import DetailPanelFrame from './components/DetailPanelFrame';
 import ShortcutHelp from './components/ShortcutHelp';
 import CommandPalette from './components/CommandPalette';
+import TaskAddDialog from './components/TaskAddDialog';
 import SyncConflictDialog from './components/SyncConflictDialog';
 import { initializeSync, useSyncState, ACCOUNT_CHOICE_KEY } from './data/sync';
 import AccountSettings from './components/AccountSettings';
@@ -34,6 +35,7 @@ export default function App() {
   const [notificationFailure, setNotificationFailure] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
+  const [addDialog, setAddDialog] = useState<{ projectId: string | null; statusId: string | null } | null>(null);
   const [detailWidth, setDetailWidth] = useState(() => {
     const saved = Number(localStorage.getItem('lattice.detailWidth'));
     return saved >= 280 && saved <= 800 ? saved : 340;
@@ -131,11 +133,8 @@ export default function App() {
       }
       if (editing) return;
       if (event.key === 'n') {
-        const input = document.getElementById('task-add-input') as HTMLInputElement | null;
-        if (input && !input.disabled) {
-          event.preventDefault();
-          input.focus();
-        }
+        event.preventDefault();
+        setAddDialog({ projectId: null, statusId: null });
       } else if (event.key === '/') {
         const input = document.getElementById('global-search-input') as HTMLInputElement | null;
         if (input) {
@@ -194,6 +193,9 @@ export default function App() {
                 : data.tasks.filter((x) => x.projectId === data.projects[0]?.id)
             }
             onSelectTask={selectTask}
+            onAddTask={(statusId) =>
+              setAddDialog({ projectId: currentProjectId ?? data.projects[0]?.id ?? null, statusId })
+            }
           />
         );
       case 'tree':
@@ -207,6 +209,7 @@ export default function App() {
                 : data.tasks.filter((x) => x.projectId === data.projects[0]?.id)
             }
             onSelectTask={selectTask}
+            onAddTask={() => setAddDialog({ projectId: currentProjectId, statusId: null })}
           />
         );
       case 'table':
@@ -337,6 +340,18 @@ export default function App() {
           setUi={setUi}
           onClose={() => setShowPalette(false)}
           onShowShortcuts={() => setShowShortcutHelp(true)}
+          onNewTask={() => setAddDialog({ projectId: currentProjectId, statusId: null })}
+        />
+      )}
+      {addDialog && (
+        <TaskAddDialog
+          data={data}
+          initialProjectId={addDialog.projectId ?? currentProjectId}
+          initialStatusId={addDialog.statusId}
+          onClose={() => setAddDialog(null)}
+          onCreated={(taskId, projectId) =>
+            setUi({ scope: { kind: 'project', projectId }, selectedTaskId: taskId })
+          }
         />
       )}
       {showShortcutHelp && (

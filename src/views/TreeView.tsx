@@ -12,6 +12,7 @@ interface Props {
   projectId: Id | null;
   tasks: Task[];
   onSelectTask: (id: Id | null) => void;
+  onAddTask: () => void;
 }
 
 const PRIORITY_LABEL_KEY = {
@@ -21,7 +22,7 @@ const PRIORITY_LABEL_KEY = {
   urgent: 'priorityUrgent',
 } as const;
 
-export default function TreeView({ data, projectId, tasks, onSelectTask }: Props) {
+export default function TreeView({ data, projectId, tasks, onSelectTask, onAddTask }: Props) {
   const lang = data.settings.language;
   const [collapsed, setCollapsed] = useState<Set<Id>>(new Set());
   const [addingTo, setAddingTo] = useState<Id | null>(null);
@@ -135,7 +136,7 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
           <span>{t(lang, 'noTasks')}</span>
           <button
             className="btn-primary"
-            onClick={() => document.getElementById('task-add-input')?.focus()}
+            onClick={onAddTask}
           >
             {t(lang, 'addTask')}
           </button>
