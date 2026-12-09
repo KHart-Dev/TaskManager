@@ -12,6 +12,7 @@ import DetailPanelFrame from './components/DetailPanelFrame';
 import ShortcutHelp from './components/ShortcutHelp';
 import CommandPalette from './components/CommandPalette';
 import TaskAddDialog from './components/TaskAddDialog';
+import ProjectHeader from './components/ProjectHeader';
 import SyncConflictDialog from './components/SyncConflictDialog';
 import { initializeSync, useSyncState, ACCOUNT_CHOICE_KEY } from './data/sync';
 import AccountSettings from './components/AccountSettings';
@@ -304,7 +305,12 @@ export default function App() {
             {tf(lang, 'updateBanner', { version: updateState.version })}
           </p>
         )}
-        <main className="main-area">{renderView()}</main>
+        <main className="main-area">
+          {currentProjectId && ['kanban', 'tree', 'table', 'gantt', 'calendar'].includes(ui.view) && (
+            <ProjectHeader data={data} projectId={currentProjectId} />
+          )}
+          {renderView()}
+        </main>
       </div>
       {!accountChoice && !sync.email && (
         <div className="welcome-overlay" role="dialog" aria-modal="true" aria-label={lang === 'ja' ? 'アカウント認証' : 'Account sign-in'}>

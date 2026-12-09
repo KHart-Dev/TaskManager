@@ -29,6 +29,8 @@ export default function TaskAddDialog({ data, initialProjectId, initialStatusId,
   );
   const [statusId, setStatusId] = useState<Id | null>(initialStatusId);
   const [priority, setPriority] = useState<Priority>('medium');
+  const [startDate, setStartDate] = useState('');
+  const [dueDate, setDueDate] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -51,6 +53,8 @@ export default function TaskAddDialog({ data, initialProjectId, initialStatusId,
       title: trimmed,
       statusId: effectiveStatusId,
       priority,
+      startDate: startDate || null,
+      dueDate: dueDate || null,
     });
     onCreated(id, projectId);
     onClose();
@@ -117,10 +121,39 @@ export default function TaskAddDialog({ data, initialProjectId, initialStatusId,
             </select>
           </label>
         </div>
+        <div className="task-add-fields task-add-dates">
+          <label>
+            <span>{ja ? '開始日' : 'Start date'}</span>
+            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </label>
+          <label>
+            <span>{ja ? '終了日（期限）' : 'Due date'}</span>
+            <input type="date" value={dueDate} min={startDate || undefined} onChange={(e) => setDueDate(e.target.value)} />
+          </label>
+          <div className="task-add-date-presets">
+            <button type="button" onClick={() => { const d = new Date().toLocaleDateString('en-CA'); setStartDate(d); setDueDate(d); }}>
+              {ja ? '今日' : 'Today'}
+            </button>
+            <button type="button" onClick={() => {
+              const start = new Date();
+              const due = new Date(start.getTime() + 6 * 86400000);
+              setStartDate(start.toLocaleDateString('en-CA'));
+              setDueDate(due.toLocaleDateString('en-CA'));
+            }}>
+              {ja ? '今週' : 'This week'}
+            </button>
+            <button type="button" onClick={() => { setStartDate(''); setDueDate(''); }}>
+              {ja ? 'クリア' : 'Clear'}
+            </button>
+          </div>
+        </div>
+        {startDate && dueDate && dueDate < startDate && (
+          <p className="error-box" role="alert">{ja ? '終了日が開始日より前になっています' : 'Due date is before start date'}</p>
+        )}
         <div className="task-add-actions">
           <span className="muted small">{ja ? 'Enterで追加 ・ Escで閉じる' : 'Enter to add · Esc to close'}</span>
           <button onClick={onClose}>{t(lang, 'cancel')}</button>
-          <button className="btn-primary" onClick={submit} disabled={!title.trim() || !projectId}>
+          <button className="btn-primary" onClick={submit} disabled={!title.trim() || !projectId || (!!startDate && !!dueDate && dueDate < startDate)}>
             {t(lang, 'addTask')}
           </button>
         </div>
