@@ -10,17 +10,20 @@ import {
   linkDocTask,
   unlinkDocTask,
   updateDocument,
+  updateProject,
 } from '../data/store';
 import { markdownToHtml } from '../markdown';
 
 interface Props {
   data: AppData;
   onSelectTask: (id: Id) => void;
+  selectedDocId: Id | null;
+  onSelectDoc: (id: Id | null) => void;
 }
 
-export default function DocsHub({ data, onSelectTask }: Props) {
+export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc }: Props) {
   const lang = data.settings.language;
-  const [selectedDocId, setSelectedDocId] = useState<Id | null>(null);
+  const setSelectedDocId = onSelectDoc;
   const [newFolderName, setNewFolderName] = useState('');
   const [newDocTitle, setNewDocTitle] = useState('');
   const [newDocFormat, setNewDocFormat] = useState<DocumentFormat>('markdown');
@@ -162,6 +165,30 @@ export default function DocsHub({ data, onSelectTask }: Props) {
                   <option key={f.id} value={f.id}>
                     {f.name}
                   </option>
+                ))}
+              </select>
+              <select
+                value=""
+                title={lang === 'ja' ? 'プロジェクトの見出しに付箋として貼る' : 'Pin to a project header'}
+                onChange={(e) => {
+                  const project = data.projects.find((pr) => pr.id === e.target.value);
+                  if (!project) return;
+                  if ((project.notes ?? []).some((n) => n.documentId === doc.id)) {
+                    window.alert(lang === 'ja' ? 'すでに貼られています' : 'Already pinned');
+                    return;
+                  }
+                  updateProject(project.id, {
+                    notes: [
+                      ...(project.notes ?? []),
+                      { id: `note-${Date.now()}`, text: '', createdAt: new Date().toISOString(), documentId: doc.id },
+                    ],
+                  });
+                  window.alert(lang === 'ja' ? `「${project.name}」に付箋として貼りました` : `Pinned to ${project.name}`);
+                }}
+              >
+                <option value="">{lang === 'ja' ? '📌 プロジェクトに貼る' : '📌 Pin to project'}</option>
+                {data.projects.map((pr) => (
+                  <option key={pr.id} value={pr.id}>{pr.name}</option>
                 ))}
               </select>
               <div className="view-tabs">

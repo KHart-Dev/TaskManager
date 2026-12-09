@@ -15,6 +15,7 @@ interface Props {
   onOpenReminder: (taskId: string) => void;
   notificationFailure: boolean;
   onToggleSidebar: () => void;
+  onOpenHelp: () => void;
 }
 
 const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree' | 'table' | 'gantt' | 'calendar'; icon: IconName }> = [
@@ -27,7 +28,7 @@ const VIEW_TABS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree'
 ];
 
 export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNotifications,
-  onOpenReminder, notificationFailure, onToggleSidebar }: Props) {
+  onOpenReminder, notificationFailure, onToggleSidebar, onOpenHelp }: Props) {
   const lang = data.settings.language;
   const [showFilters, setShowFilters] = useState(false);
   const activeFilterCount = [ui.filterStatusId, ui.filterPriority, ui.filterTagId, ui.dueFrom, ui.dueTo]
@@ -99,6 +100,14 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           <Icon name="filter_list" />
           {lang === 'ja' ? 'フィルター' : 'Filters'}
           {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+        </button>
+        <button
+          className="btn-with-icon"
+          onClick={onOpenHelp}
+          title={lang === 'ja' ? 'ヘルプ（?キー）' : 'Help (? key)'}
+        >
+          <Icon name="help" />
+          {lang === 'ja' ? 'ヘルプ' : 'Help'}
         </button>
         <div className="notification-wrap">
           <button className="btn-with-icon" aria-expanded={showNotifications} onClick={onToggleNotifications}>

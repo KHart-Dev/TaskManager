@@ -10,6 +10,7 @@ import Toolbar from './components/Toolbar';
 import DetailPanel from './components/DetailPanel';
 import DetailPanelFrame from './components/DetailPanelFrame';
 import ShortcutHelp from './components/ShortcutHelp';
+import HelpDialog from './components/HelpDialog';
 import CommandPalette from './components/CommandPalette';
 import TaskAddDialog from './components/TaskAddDialog';
 import ProjectHeader from './components/ProjectHeader';
@@ -35,6 +36,7 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationFailure, setNotificationFailure] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
   const [addDialog, setAddDialog] = useState<{ projectId: string | null; statusId: string | null } | null>(null);
   const [detailWidth, setDetailWidth] = useState(() => {
@@ -57,6 +59,7 @@ export default function App() {
     scope: { kind: 'home' },
     view: 'dashboard',
     selectedTaskId: null,
+    selectedDocumentId: null,
     searchQuery: '',
     filterStatusId: null,
     filterPriority: null,
@@ -146,7 +149,7 @@ export default function App() {
       } else if (event.key >= '1' && event.key <= '6') {
         setUiState((prev) => ({ ...prev, view: viewKeys[Number(event.key) - 1] }));
       } else if (event.key === '?') {
-        setShowShortcutHelp((visible) => !visible);
+        setShowHelp((visible) => !visible);
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -227,7 +230,7 @@ export default function App() {
       case 'calendar':
         return <CalendarView data={data} tasks={visibleTasks} onSelectTask={selectTask} />;
       case 'docs':
-        return <DocsHub data={data} onSelectTask={selectTask} />;
+        return <DocsHub data={data} onSelectTask={selectTask} selectedDocId={ui.selectedDocumentId} onSelectDoc={(id) => setUi({ selectedDocumentId: id })} />;
       case 'settings':
         return <SettingsView data={data} />;
       case 'search':
@@ -294,7 +297,7 @@ export default function App() {
         <Toolbar data={data} ui={ui} setUi={setUi} showNotifications={showNotifications}
           onToggleNotifications={() => setShowNotifications((visible) => !visible)}
           onOpenReminder={openReminderTask} notificationFailure={notificationFailure}
-          onToggleSidebar={() => setDrawerOpen((v) => !v)} />
+          onToggleSidebar={() => setDrawerOpen((v) => !v)} onOpenHelp={() => setShowHelp(true)} />
         {saveError && (
           <p className="error-box" role="alert">
             {t(lang, 'saveErrorBanner')}
@@ -307,7 +310,7 @@ export default function App() {
         )}
         <main className="main-area">
           {currentProjectId && ['kanban', 'tree', 'table', 'gantt', 'calendar'].includes(ui.view) && (
-            <ProjectHeader data={data} projectId={currentProjectId} />
+            <ProjectHeader data={data} projectId={currentProjectId} onOpenDocument={(id) => setUi({ view: 'docs', selectedDocumentId: id })} />
           )}
           {renderView()}
         </main>
@@ -347,6 +350,7 @@ export default function App() {
           onClose={() => setShowPalette(false)}
           onShowShortcuts={() => setShowShortcutHelp(true)}
           onNewTask={() => setAddDialog({ projectId: currentProjectId, statusId: null })}
+          onShowHelp={() => setShowHelp(true)}
         />
       )}
       {addDialog && (
@@ -360,6 +364,7 @@ export default function App() {
           }
         />
       )}
+      {showHelp && <HelpDialog lang={lang} onClose={() => setShowHelp(false)} />}
       {showShortcutHelp && (
         <ShortcutHelp lang={lang} onClose={() => setShowShortcutHelp(false)} />
       )}

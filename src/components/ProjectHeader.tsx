@@ -5,6 +5,7 @@ import { updateProject } from '../data/store';
 interface Props {
   data: AppData;
   projectId: Id;
+  onOpenDocument: (id: Id) => void;
 }
 
 /** 説明文中のURLをリンク化して表示する */
@@ -21,18 +22,30 @@ function linkify(text: string): React.ReactNode[] {
   );
 }
 
+/** ドキュメント本文から付箋表示用の抜粋を作る */
+function excerpt(body: string): string {
+  const plain = body
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#>*`\-_\[\]()!|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain.length > 140 ? `${plain.slice(0, 140)}…` : plain;
+}
+
 /** プロジェクト画面の見出し。プロジェクト名と説明（リンク付き）を表示し、その場で編集できる。 */
-export default function ProjectHeader({ data, projectId }: Props) {
+export default function ProjectHeader({ data, projectId, onOpenDocument }: Props) {
   const lang = data.settings.language;
   const ja = lang === 'ja';
   const project = data.projects.find((p) => p.id === projectId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const [showDocPicker, setShowDocPicker] = useState(false);
 
   useEffect(() => {
     setEditing(false);
     setNoteDraft(null);
+    setShowDocPicker(false);
   }, [projectId]);
 
   if (!project) return null;
@@ -113,28 +126,81 @@ export default function ProjectHeader({ data, projectId }: Props) {
             >
               ✕
             </button>
-            <p>{linkify(note.text)}</p>
+            {note.documentId ? (
+              (() => {
+                const doc = data.documents.find((d) => d.id === note.documentId);
+                if (!doc) return <p>{ja ? '（削除されたドキュメント）' : '(Deleted document)'}</p>;
+                return (
+                  <>
+                    <button className="sticky-note-doc-title" onClick={() => onOpenDocument(doc.id)}>
+                      💡 {doc.title}
+                    </button>
+                    <p>{linkify(excerpt(doc.body))}</p>
+                    <span className="sticky-note-source">{ja ? '情報・アイデアハブ' : 'Idea Hub'}</span>
+                  </>
+                );
+              })()
+            ) : (
+              <p>{linkify(note.text)}</p>
+            )}
           </div>
         ))}
-        {noteDraft === null ? (
-          <button className="sticky-note-add" onClick={() => setNoteDraft('')}>
-            ＋ {ja ? 'メモを貼る' : 'Add a note'}
-          </button>
+        {noteDraft === null && !showDocPicker ? (
+          <>
+            <button className="sticky-note-add" onClick={() => setNoteDraft('')}>
+              ＋ {ja ? 'メモを貼る' : 'Add a note'}
+            </button>
+            <button className="sticky-note-add" onClick={() => setShowDocPicker(true)}>
+              💡 {ja ? 'アイデアハブから貼る' : 'Pin from Idea Hub'}
+            </button>
+          </>
+        ) : showDocPicker ? (
+          <div className="sticky-note sticky-note-picker">
+            <p className="sticky-note-picker-title">{ja ? '貼るドキュメントを選ぶ' : 'Choose a document'}</p>
+            <div className="sticky-note-picker-list">
+              {data.documents.length === 0 && (
+                <span className="muted small">{ja ? 'ドキュメントがまだありません' : 'No documents yet'}</span>
+              )}
+              {data.documents.map((doc) => {
+                const pinned = (project.notes ?? []).some((n) => n.documentId === doc.id);
+                return (
+                  <button
+                    key={doc.id}
+                    disabled={pinned}
+                    onClick={() => {
+                      updateProject(projectId, {
+                        notes: [
+                          ...(project.notes ?? []),
+                          { id: `note-${Date.now()}`, text: '', createdAt: new Date().toISOString(), documentId: doc.id },
+                        ],
+                      });
+                      setShowDocPicker(false);
+                    }}
+                  >
+                    {doc.title}{pinned ? (ja ? '（貼付済み）' : ' (pinned)') : ''}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="sticky-note-actions">
+              <button onClick={() => setShowDocPicker(false)}>{ja ? '閉じる' : 'Close'}</button>
+            </div>
+          </div>
         ) : (
           <div className="sticky-note sticky-note-editing">
             <textarea
               autoFocus
               rows={3}
-              value={noteDraft}
+              value={noteDraft ?? ''}
               placeholder={ja ? 'メモ（URLを書くとリンクになります）' : 'Note (URLs become links)'}
               onChange={(e) => setNoteDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setNoteDraft(null);
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && noteDraft.trim()) {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (noteDraft ?? '').trim()) {
                   updateProject(projectId, {
                     notes: [
                       ...(project.notes ?? []),
-                      { id: `note-${Date.now()}`, text: noteDraft.trim(), createdAt: new Date().toISOString() },
+                      { id: `note-${Date.now()}`, text: (noteDraft ?? '').trim(), createdAt: new Date().toISOString() },
                     ],
                   });
                   setNoteDraft(null);
@@ -145,12 +211,12 @@ export default function ProjectHeader({ data, projectId }: Props) {
               <button onClick={() => setNoteDraft(null)}>{ja ? 'キャンセル' : 'Cancel'}</button>
               <button
                 className="btn-primary"
-                disabled={!noteDraft.trim()}
+                disabled={!(noteDraft ?? '').trim()}
                 onClick={() => {
                   updateProject(projectId, {
                     notes: [
                       ...(project.notes ?? []),
-                      { id: `note-${Date.now()}`, text: noteDraft.trim(), createdAt: new Date().toISOString() },
+                      { id: `note-${Date.now()}`, text: (noteDraft ?? '').trim(), createdAt: new Date().toISOString() },
                     ],
                   });
                   setNoteDraft(null);

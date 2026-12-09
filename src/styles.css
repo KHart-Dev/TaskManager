@@ -2509,3 +2509,187 @@ button:active:not(:disabled) {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* ヘルプ */
+.help-dialog {
+  width: min(820px, 94vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+}
+
+.help-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.help-header h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.help-header input {
+  flex: 1;
+  min-width: 0;
+}
+
+.help-body {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 20px;
+  margin-top: 16px;
+  min-height: 0;
+}
+
+.help-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.help-nav-item {
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background-color var(--dur-fast) var(--ease-out-quint), color var(--dur-fast) var(--ease-out-quint), transform var(--dur-fast) var(--ease-out-quint);
+}
+
+.help-nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+  transform: translateX(3px);
+}
+
+.help-nav-item.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.help-content {
+  overflow-y: auto;
+  padding-right: 6px;
+  animation: lattice-fade-slide var(--dur) var(--ease-out-quint) both;
+}
+
+.help-content h4 {
+  margin: 4px 0 12px;
+  font-size: 17px;
+}
+
+.help-content ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .help-body { grid-template-columns: 1fr; }
+  .help-nav { flex-direction: row; flex-wrap: wrap; }
+}
+.sticky-note-doc-title {
+  display: block;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 6px;
+  font: inherit;
+  font-weight: 800;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sticky-note-doc-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sticky-note-source {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.sticky-note-picker {
+  width: 250px;
+  rotate: 0deg;
+}
+
+.sticky-note-picker-title {
+  font-weight: 800;
+  margin-bottom: 8px !important;
+}
+
+.sticky-note-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.sticky-note-picker-list button {
+  text-align: left;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: inherit;
+  padding: 7px 10px;
+  font-size: 13px;
+  transition: transform var(--dur-fast) var(--ease-out-quint), background-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.sticky-note-picker-list button:hover:not(:disabled) {
+  transform: translateX(3px);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.sticky-note-picker-list button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+++ b/src/types.ts
+  /** 情報・アイデアハブのドキュメントを貼った場合の参照（内容は常に最新を表示） */
+  documentId?: Id;
+++ b/src/uiState.ts
+  selectedDocumentId: Id | null;
+++ b/src/views/DocsHub.tsx
+  updateProject,
+  selectedDocId: Id | null;
+  onSelectDoc: (id: Id | null) => void;
+export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc }: Props) {
+  const setSelectedDocId = onSelectDoc;
+              <select
+                value=""
+                title={lang === 'ja' ? 'プロジェクトの見出しに付箋として貼る' : 'Pin to a project header'}
+                onChange={(e) => {
+                  const project = data.projects.find((pr) => pr.id === e.target.value);
+                  if (!project) return;
+                  if ((project.notes ?? []).some((n) => n.documentId === doc.id)) {
+                    window.alert(lang === 'ja' ? 'すでに貼られています' : 'Already pinned');
+                    return;
+                  }
+                  updateProject(project.id, {
+                    notes: [
+                      ...(project.notes ?? []),
+                      { id: `note-${Date.now()}`, text: '', createdAt: new Date().toISOString(), documentId: doc.id },
+                    ],
+                  });
+                  window.alert(lang === 'ja' ? `「${project.name}」に付箋として貼りました` : `Pinned to ${project.name}`);
+                }}
+              >
+                <option value="">{lang === 'ja' ? '📌 プロジェクトに貼る' : '📌 Pin to project'}</option>
+                {data.projects.map((pr) => (
+                  <option key={pr.id} value={pr.id}>{pr.name}</option>
+                ))}
+              </select>

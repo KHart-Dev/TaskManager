@@ -23,6 +23,7 @@ export interface UiState {
   scope: Scope;
   view: ViewKey;
   selectedTaskId: Id | null;
+  selectedDocumentId: Id | null;
   searchQuery: string;
   filterStatusId: Id | null;
   filterPriority: string | null;

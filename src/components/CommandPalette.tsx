@@ -9,6 +9,7 @@ interface Props {
   onClose: () => void;
   onShowShortcuts: () => void;
   onNewTask: () => void;
+  onShowHelp: () => void;
 }
 
 interface Command {
@@ -30,7 +31,7 @@ const VIEWS: Array<{ key: ViewKey; labelKey: 'dashboard' | 'kanban' | 'tree' | '
 ];
 
 /** Ctrl+K / Cmd+K のコマンドパレット。移動と主要操作への最速の導線。 */
-export default function CommandPalette({ data, setUi, onClose, onShowShortcuts, onNewTask }: Props) {
+export default function CommandPalette({ data, setUi, onClose, onShowShortcuts, onNewTask, onShowHelp }: Props) {
   const lang = data.settings.language;
   const ja = lang === 'ja';
   const [query, setQuery] = useState('');
@@ -90,7 +91,7 @@ export default function CommandPalette({ data, setUi, onClose, onShowShortcuts, 
       run: () => { onClose(); onShowShortcuts(); },
     });
     return list;
-  }, [data, ja, lang, onClose, onNewTask, onShowShortcuts, setUi]);
+  }, [data, ja, lang, onClose, onNewTask, onShowHelp, onShowShortcuts, setUi]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
