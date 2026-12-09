@@ -20,7 +20,8 @@ function linkify(text: string): React.ReactNode[] {
     if (start > lastIndex) {
       nodes.push(<span key={key++}>{text.slice(lastIndex, start)}</span>);
     }
-    const href = mdUrl ?? bareUrl;
+    // URL直書きで末尾に付いた閉じ括弧・句読点はリンクに含めない
+    const href = mdUrl ?? bareUrl.replace(/[)\]、。,.]+$/, '');
     nodes.push(
       <a
         key={key++}
@@ -33,7 +34,7 @@ function linkify(text: string): React.ReactNode[] {
         {label || href}
       </a>,
     );
-    lastIndex = start + full.length;
+    lastIndex = start + full.length - ((bareUrl?.length ?? 0) - (mdUrl ? 0 : href.length));
   }
   if (lastIndex < text.length) {
     nodes.push(<span key={key++}>{text.slice(lastIndex)}</span>);
