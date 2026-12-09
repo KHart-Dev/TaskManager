@@ -1566,3 +1566,21 @@ label textarea {
   color: var(--text-muted);
   font-weight: 600;
 }
+
+/* デザイン原則（frontend-design / impeccable / hallmark 等）に基づく仕上げ:
+   フォーカスの可視化とモーション配慮を全要素に統一する */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
