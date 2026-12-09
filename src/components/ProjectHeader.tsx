@@ -28,9 +28,11 @@ export default function ProjectHeader({ data, projectId }: Props) {
   const project = data.projects.find((p) => p.id === projectId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
 
   useEffect(() => {
     setEditing(false);
+    setNoteDraft(null);
   }, [projectId]);
 
   if (!project) return null;
@@ -91,6 +93,75 @@ export default function ProjectHeader({ data, projectId }: Props) {
           ＋ {ja ? 'プロジェクトの説明を追加' : 'Add a project description'}
         </button>
       )}
+
+      <div className="sticky-notes">
+        {(project.notes ?? []).map((note, i) => (
+          <div
+            key={note.id}
+            className="sticky-note"
+            style={{ animationDelay: `${i * 70}ms`, rotate: `${(i % 3 - 1) * 1.2}deg` }}
+          >
+            <button
+              className="sticky-note-delete"
+              aria-label={ja ? 'メモを削除' : 'Delete note'}
+              title={ja ? 'メモを削除' : 'Delete note'}
+              onClick={() =>
+                updateProject(projectId, {
+                  notes: (project.notes ?? []).filter((n) => n.id !== note.id),
+                })
+              }
+            >
+              ✕
+            </button>
+            <p>{linkify(note.text)}</p>
+          </div>
+        ))}
+        {noteDraft === null ? (
+          <button className="sticky-note-add" onClick={() => setNoteDraft('')}>
+            ＋ {ja ? 'メモを貼る' : 'Add a note'}
+          </button>
+        ) : (
+          <div className="sticky-note sticky-note-editing">
+            <textarea
+              autoFocus
+              rows={3}
+              value={noteDraft}
+              placeholder={ja ? 'メモ（URLを書くとリンクになります）' : 'Note (URLs become links)'}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setNoteDraft(null);
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && noteDraft.trim()) {
+                  updateProject(projectId, {
+                    notes: [
+                      ...(project.notes ?? []),
+                      { id: `note-${Date.now()}`, text: noteDraft.trim(), createdAt: new Date().toISOString() },
+                    ],
+                  });
+                  setNoteDraft(null);
+                }
+              }}
+            />
+            <div className="sticky-note-actions">
+              <button onClick={() => setNoteDraft(null)}>{ja ? 'キャンセル' : 'Cancel'}</button>
+              <button
+                className="btn-primary"
+                disabled={!noteDraft.trim()}
+                onClick={() => {
+                  updateProject(projectId, {
+                    notes: [
+                      ...(project.notes ?? []),
+                      { id: `note-${Date.now()}`, text: noteDraft.trim(), createdAt: new Date().toISOString() },
+                    ],
+                  });
+                  setNoteDraft(null);
+                }}
+              >
+                {ja ? '貼る' : 'Pin'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

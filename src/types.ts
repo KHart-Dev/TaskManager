@@ -3,10 +3,18 @@
 
 export type Id = string;
 
+export interface ProjectNote {
+  id: Id;
+  text: string;
+  createdAt: string;
+}
+
 export interface Project {
   id: Id;
   name: string;
   description: string;
+  /** 付箋メモ（リンク付き可）。旧データ互換のため任意 */
+  notes?: ProjectNote[];
   color: string;
   favorite: boolean;
   sortOrder: number;
