@@ -7,6 +7,8 @@ export interface ProjectNote {
   id: Id;
   text: string;
   createdAt: string;
+  /** 情報・アイデアハブのドキュメントを貼った場合の参照（内容は常に最新を表示） */
+  documentId?: Id;
 }
 
 export interface Project {
