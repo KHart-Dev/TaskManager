@@ -1584,3 +1584,141 @@ label textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* UIアニメーション: easeOutQuint を共通イージングとして統一する。
+   動きは小さく速く、情報密度と操作感を邪魔しない範囲に留める。 */
+:root {
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+}
+
+@keyframes lattice-fade-slide {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes lattice-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes lattice-slide-in-right {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes lattice-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ビュー切替 */
+.view {
+  animation: lattice-fade-slide var(--dur-slow) var(--ease-out-quint);
+}
+
+/* 詳細パネル・通知・メニュー・ダイアログの出現 */
+.detail-panel {
+  animation: lattice-slide-in-right var(--dur-slow) var(--ease-out-quint);
+}
+
+.notification-panel,
+.context-menu {
+  animation: lattice-pop var(--dur) var(--ease-out-quint);
+  transform-origin: top right;
+}
+
+.context-menu {
+  transform-origin: top left;
+}
+
+.dialog-backdrop,
+.welcome-overlay,
+.shortcut-help-backdrop,
+.sidebar-backdrop {
+  animation: lattice-fade var(--dur) var(--ease-out-quint);
+}
+
+.dialog,
+.welcome-card,
+.shortcut-help {
+  animation: lattice-pop var(--dur-slow) var(--ease-out-quint);
+}
+
+/* 操作要素の状態変化 */
+button,
+.nav-item,
+.tab,
+.project-row,
+.tree-row,
+.clickable-row,
+.context-menu-item,
+.calendar-task,
+.tag-chip {
+  transition:
+    background-color var(--dur-fast) var(--ease-out-quint),
+    border-color var(--dur-fast) var(--ease-out-quint),
+    color var(--dur-fast) var(--ease-out-quint),
+    transform var(--dur-fast) var(--ease-out-quint);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.kanban-card {
+  transition:
+    border-color var(--dur-fast) var(--ease-out-quint),
+    box-shadow var(--dur) var(--ease-out-quint),
+    transform var(--dur) var(--ease-out-quint);
+}
+
+.kanban-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10);
+}
+
+.kanban-card:active {
+  cursor: grabbing;
+  transform: translateY(0) scale(0.99);
+}
+
+.stat-card,
+.panel {
+  transition: border-color var(--dur) var(--ease-out-quint);
+}
+
+/* 入力欄のフォーカスを滑らかに */
+input,
+select,
+textarea {
+  transition:
+    border-color var(--dur-fast) var(--ease-out-quint),
+    box-shadow var(--dur-fast) var(--ease-out-quint);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+  outline: none;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent-bg);
+}
+
+/* モバイルのサイドバー開閉も同じイージングに */
+@media (max-width: 760px) {
+  .sidebar-frame {
+    transition: transform var(--dur-slow) var(--ease-out-quint);
+  }
+}
