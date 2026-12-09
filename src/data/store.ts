@@ -318,6 +318,8 @@ export interface NewTaskInput {
   title: string;
   statusId?: Id;
   priority?: Priority;
+  startDate?: string | null;
+  dueDate?: string | null;
 }
 
 export function createTask(input: NewTaskInput): Id {
@@ -339,8 +341,8 @@ export function createTask(input: NewTaskInput): Id {
       description: '',
       statusId,
       priority: input.priority ?? 'medium',
-      startDate: null,
-      dueDate: null,
+      startDate: input.startDate ?? null,
+      dueDate: input.dueDate ?? null,
       progress: 0,
       estimateHours: null,
       tagIds: [],
