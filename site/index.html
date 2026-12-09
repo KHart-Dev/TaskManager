@@ -240,6 +240,80 @@
       footer a { color: var(--muted); margin: 0 9px; text-decoration: none; transition: color 180ms var(--ease); }
       footer a:hover { color: var(--text); }
 
+
+      /* ウィジェット内部のループアニメーション */
+      @keyframes row-glow {
+        0%, 100% { background: transparent; }
+        8%, 18% { background: var(--surface-2); }
+        28% { background: transparent; }
+      }
+      @keyframes sheen {
+        from { background-position: -120% 0; }
+        to { background-position: 220% 0; }
+      }
+      @keyframes bar-breathe {
+        0%, 100% { transform: scaleX(1); }
+        50% { transform: scaleX(0.965); }
+      }
+      @keyframes card-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-3px); }
+      }
+      @keyframes chip-blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.45; }
+      }
+
+      /* ツリー: 行が順番にハイライトされて巡回する */
+      .tree div {
+        animation:
+          flow 560ms var(--ease) both,
+          row-glow 7s var(--ease) infinite;
+      }
+      .tree div:nth-child(1) { animation-delay: 0ms, 0.8s; }
+      .tree div:nth-child(2) { animation-delay: 70ms, 1.7s; }
+      .tree div:nth-child(3) { animation-delay: 140ms, 2.6s; }
+      .tree div:nth-child(4) { animation-delay: 210ms, 3.5s; }
+      .tree div:nth-child(5) { animation-delay: 280ms, 4.4s; }
+      .tree div:nth-child(6) { animation-delay: 350ms, 5.3s; }
+      .tree div:nth-child(7) { animation-delay: 420ms, 6.2s; }
+      .tree .chip.dark { animation: chip-blink 2.8s var(--ease) infinite; }
+
+      /* タイムライン: バーが呼吸し、光が流れる */
+      .gantt-bar {
+        background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.45) 50%, transparent 70%);
+        background-size: 220% 100%;
+        animation:
+          gauge 900ms var(--ease) both,
+          bar-breathe 4.5s var(--ease) infinite,
+          sheen 3.8s linear infinite;
+      }
+      .gantt-row:nth-child(1) .gantt-bar { animation-delay: 150ms, 1.2s, 0s; }
+      .gantt-row:nth-child(2) .gantt-bar { animation-delay: 300ms, 1.5s, 0.7s; }
+      .gantt-row:nth-child(3) .gantt-bar { animation-delay: 450ms, 1.8s, 1.4s; }
+      .gantt-row:nth-child(4) .gantt-bar { animation-delay: 600ms, 2.1s, 2.1s; }
+      .gantt-row:nth-child(5) .gantt-bar { animation-delay: 750ms, 2.4s, 2.8s; }
+
+      /* モックのカードがゆっくり浮き、進捗バーに光が流れる */
+      .mock .card {
+        animation:
+          grow 560ms var(--ease) both,
+          card-float 5s var(--ease) infinite;
+      }
+      .mock .col:nth-child(1) .card:nth-child(2) { animation-delay: 520ms, 1.4s; }
+      .mock .col:nth-child(1) .card:nth-child(3) { animation-delay: 600ms, 2.2s; }
+      .mock .col:nth-child(2) .card:nth-child(2) { animation-delay: 640ms, 1.8s; }
+      .mock .col:nth-child(2) .card:nth-child(3) { animation-delay: 720ms, 2.6s; }
+      .mock .col:nth-child(3) .card:nth-child(2) { animation-delay: 760ms, 2.0s; }
+      .mock .col:nth-child(3) .card:nth-child(3) { animation-delay: 840ms, 2.8s; }
+      .mock .bar i {
+        background-image: linear-gradient(100deg, var(--text) 30%, #8a8a86 50%, var(--text) 70%);
+        background-size: 220% 100%;
+        animation:
+          gauge 1100ms var(--ease) 900ms both,
+          sheen 3.2s linear 2s infinite;
+      }
+
       @media (max-width: 880px) {
         .split, .panels { grid-template-columns: 1fr; }
         .nav nav a:not(.btn) { display: none; }
