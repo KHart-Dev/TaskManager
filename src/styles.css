@@ -1810,3 +1810,114 @@ input[type='radio'] {
 .task-table tbody tr:nth-child(7) { animation-delay: 180ms; }
 .task-table tbody tr:nth-child(8) { animation-delay: 210ms; }
 .task-table tbody tr:nth-child(n + 9) { animation-delay: 240ms; }
+
+/* 出現アニメーションの調整（たなかの指定）:
+   ツリーは右から左へ流れるように、カードは拡大しながら出現する */
+@keyframes lattice-flow-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes lattice-grow-in {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ツリー行: 右から左へ流れてくる（行ごとに遅延） */
+.tree-row {
+  animation: lattice-flow-in 460ms var(--ease-out-quint) backwards;
+}
+.tree-row:nth-child(2) { animation-delay: 35ms; }
+.tree-row:nth-child(3) { animation-delay: 70ms; }
+.tree-row:nth-child(4) { animation-delay: 105ms; }
+.tree-row:nth-child(5) { animation-delay: 140ms; }
+.tree-row:nth-child(6) { animation-delay: 175ms; }
+.tree-row:nth-child(7) { animation-delay: 210ms; }
+.tree-row:nth-child(8) { animation-delay: 245ms; }
+.tree-row:nth-child(9) { animation-delay: 280ms; }
+.tree-row:nth-child(10) { animation-delay: 315ms; }
+.tree-row:nth-child(n + 11) { animation-delay: 350ms; }
+
+/* カード: だんだん拡大して出現（順次表示の遅延は維持） */
+.kanban-card,
+.stat-card,
+.dashboard-grid > .panel {
+  animation-name: lattice-grow-in;
+  animation-duration: 480ms;
+  transform-origin: center;
+}
+
+/* ホバー時のアニメーション（easeOutQuint） */
+.kanban-card:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.13);
+  border-color: var(--accent);
+}
+
+.stat-card,
+.dashboard-grid > .panel,
+.docs-folder {
+  transition:
+    transform 220ms var(--ease-out-quint),
+    border-color 220ms var(--ease-out-quint),
+    box-shadow 220ms var(--ease-out-quint),
+    background-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.stat-card:hover,
+.dashboard-grid > .panel:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
+  border-color: var(--accent);
+}
+
+.docs-folder:hover {
+  transform: translateX(3px);
+  border-color: var(--accent);
+}
+
+.nav-item:hover,
+.project-row:hover {
+  transform: translateX(2px);
+}
+
+.tree-row {
+  transition:
+    background-color var(--dur-fast) var(--ease-out-quint),
+    transform 220ms var(--ease-out-quint);
+}
+
+.tree-row:hover {
+  transform: translateX(3px);
+}
+
+.tab:hover,
+.calendar-task:hover,
+.tag-chip:hover {
+  transform: translateY(-1px) scale(1.03);
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.icon-btn:hover:not(:disabled) {
+  transform: scale(1.12);
+}
+
+.calendar-cell {
+  transition: background-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.clickable-row:hover,
+.context-menu-item:hover {
+  transform: translateX(2px);
+}
+
+.gantt-row:hover .gantt-label {
+  font-weight: 700;
+}

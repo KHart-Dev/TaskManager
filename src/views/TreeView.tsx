@@ -43,7 +43,9 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
     setCollapsed(next);
   };
 
+  let rowIndex = 0;
   const renderTask = (task: Task, depth: number): React.ReactNode => {
+    const delay = Math.min(rowIndex++, 14) * 35;
     const children = data.tasks
       .filter((x) => x.parentId === task.id)
       .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -52,7 +54,7 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
       <div key={task.id}>
         <div
           className="tree-row"
-          style={{ paddingLeft: depth * 20 }}
+          style={{ paddingLeft: depth * 20, animationDelay: `${delay}ms` }}
           onContextMenu={(e) => contextMenu.open(e, task)}
         >
           {children.length > 0 ? (
