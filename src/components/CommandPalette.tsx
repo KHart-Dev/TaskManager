@@ -35,6 +35,7 @@ export default function CommandPalette({ data, setUi, onClose, onShowShortcuts }
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -98,6 +99,12 @@ export default function CommandPalette({ data, setUi, onClose, onShowShortcuts }
 
   useEffect(() => { setIndex(0); }, [query]);
 
+  // 十字キーで選択が画面外に出たら、見える位置まで自動スクロールする
+  useEffect(() => {
+    const item = listRef.current?.children[index] as HTMLElement | undefined;
+    item?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [index]);
+
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -131,7 +138,7 @@ export default function CommandPalette({ data, setUi, onClose, onShowShortcuts }
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        <div className="palette-list" role="listbox">
+        <div className="palette-list" role="listbox" ref={listRef}>
           {filtered.length === 0 && (
             <div className="palette-empty">{ja ? '一致するコマンドがありません' : 'No matching commands'}</div>
           )}
