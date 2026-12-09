@@ -2693,3 +2693,27 @@ export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc
                   <option key={pr.id} value={pr.id}>{pr.name}</option>
                 ))}
               </select>
+
+/* Obsidian連携 */
+.obsidian-actions {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.obsidian-import {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated, var(--bg));
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease-out-quint), border-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.obsidian-import:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
