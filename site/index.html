@@ -194,6 +194,42 @@
       .gantt-bar.light { background: #a8a8a4; }
       .gantt-bar.mid { background: #5c5c58; }
 
+
+      /* プロジェクト見出し＋付箋メモのモック */
+      .ph-mock { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 28px; transition: transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+      .ph-mock:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+      .ph-top { display: flex; align-items: center; gap: 10px; animation: rise 600ms var(--ease) both; }
+      .ph-dot { width: 15px; height: 15px; border-radius: 4px; background: var(--text); }
+      .ph-name { font-size: 25px; font-weight: 800; }
+      .ph-count { color: var(--muted); font-size: 13px; }
+      .ph-desc { color: var(--muted); margin: 10px 0 0; max-width: 68ch; animation: rise 600ms var(--ease) 120ms both; }
+      .ph-desc a { font-weight: 700; }
+      .stickies { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
+      .sticky {
+        position: relative; width: 215px; min-height: 104px; padding: 16px 18px;
+        background: #fdf6d8; color: #3a3520; border: 1px solid #e8dcb0;
+        border-radius: 3px 3px 16px 3px; box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+        font-size: 13.5px; line-height: 1.65;
+        animation: grow 560ms var(--ease) both, floaty 5.5s var(--ease) infinite;
+        transition: transform 280ms var(--ease), box-shadow 280ms var(--ease), rotate 280ms var(--ease);
+      }
+      @media (prefers-color-scheme: dark) {
+        .sticky { background: #3a3620; color: #f0e8c8; border-color: #57512e; }
+      }
+      .sticky:nth-child(1) { rotate: -1.4deg; animation-delay: 250ms, 1.2s; }
+      .sticky:nth-child(2) { rotate: 1.1deg; animation-delay: 380ms, 2s; }
+      .sticky:nth-child(3) { rotate: -0.6deg; animation-delay: 510ms, 2.8s; }
+      .sticky:hover { rotate: 0deg; transform: translateY(-5px) scale(1.04); box-shadow: 0 16px 30px rgba(0,0,0,0.18); }
+      .sticky a { color: inherit; font-weight: 700; }
+      .sticky-add {
+        width: 150px; min-height: 104px; display: grid; place-items: center;
+        border: 1.5px dashed var(--border); border-radius: 3px 3px 16px 3px;
+        color: var(--muted); font-weight: 600; font-size: 13.5px;
+        animation: grow 560ms var(--ease) 640ms both;
+        transition: transform 280ms var(--ease), border-color 280ms var(--ease), color 280ms var(--ease);
+      }
+      .sticky-add:hover { transform: translateY(-4px) rotate(-1deg); border-color: var(--text); color: var(--text); }
+
       /* 本文 */
       .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
       section { margin-top: 88px; }
@@ -434,6 +470,22 @@
               <div class="gantt-row"><span>物理統合</span><div class="gantt-track"><div class="gantt-bar light" style="left:66%; width:30%; animation-delay:600ms"></div></div></div>
               <div class="gantt-row"><span>レイトレーシング</span><div class="gantt-track"><div class="gantt-bar mid" style="left:78%; width:20%; animation-delay:750ms"></div></div></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="reveal">
+        <h2>プロジェクトの文脈を、見出しに貼っておく。</h2>
+        <p class="sub">各プロジェクト画面の上部には見出しと説明を表示。説明や付箋メモに書いたURLは自動でリンクになり、参考資料やリポジトリへすぐ飛べます。ノートに付箋を貼る感覚で、気づきやリンクを残せます。</p>
+        <div class="ph-mock" aria-hidden="true">
+          <div class="ph-top"><span class="ph-dot"></span><span class="ph-name">NexusEngine 開発</span><span class="ph-count">タスク 42件 ・ 完了 18件</span></div>
+          <p class="ph-desc">自作ゲームエンジンとエディタの開発ロードマップ。リポジトリは <a href="https://github.com/kase-haruto/NexusEngine">github.com/kase-haruto/NexusEngine</a>、設計メモはドキュメントハブに集約。</p>
+          <div class="stickies">
+            <div class="sticky">今週の重点：エディタUI改善<br />参考：<a href="https://rystorm.com/blog/tool-design-roundtable-gdc-2026">GDCツールデザイン議事録</a></div>
+            <div class="sticky">Launcherのビルドが遅い問題<br />切り分け手順を先にやること</div>
+            <div class="sticky">次回リリース候補<br />・コマンドパレット<br />・付箋メモ</div>
+            <div class="sticky-add">＋ メモを貼る</div>
           </div>
         </div>
       </section>

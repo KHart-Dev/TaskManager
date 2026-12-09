@@ -2397,3 +2397,115 @@ button:active:not(:disabled) {
   .project-header { padding: 16px 16px 2px; }
   .project-header-name { font-size: 21px; }
 }
+
+/* 付箋メモ */
+.sticky-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  align-items: flex-start;
+}
+
+.sticky-note {
+  position: relative;
+  width: 210px;
+  min-height: 96px;
+  padding: 14px 16px 12px;
+  background: #fdf6d8;
+  color: #3a3520;
+  border: 1px solid #e8dcb0;
+  border-radius: 3px 3px 14px 3px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  animation: lattice-grow-in 480ms var(--ease-out-quint) backwards;
+  transition: transform 260ms var(--ease-out-quint), box-shadow 260ms var(--ease-out-quint), rotate 260ms var(--ease-out-quint);
+}
+
+:root[data-theme='dark'] .sticky-note {
+  background: #3a3620;
+  color: #f0e8c8;
+  border-color: #57512e;
+}
+
+.sticky-note:hover {
+  rotate: 0deg !important;
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
+  z-index: 2;
+}
+
+.sticky-note p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sticky-note a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-all;
+}
+
+.sticky-note-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out-quint), transform var(--dur-fast) var(--ease-out-quint);
+}
+
+.sticky-note:hover .sticky-note-delete {
+  opacity: 0.65;
+}
+
+.sticky-note-delete:hover {
+  opacity: 1;
+  transform: scale(1.2) rotate(90deg);
+}
+
+.sticky-note-add {
+  width: 150px;
+  min-height: 96px;
+  border: 1.5px dashed var(--border);
+  border-radius: 3px 3px 14px 3px;
+  background: none;
+  color: var(--text-muted);
+  font-weight: 600;
+  transition: border-color var(--dur-fast) var(--ease-out-quint), color var(--dur-fast) var(--ease-out-quint), transform var(--dur-fast) var(--ease-out-quint), background-color var(--dur-fast) var(--ease-out-quint);
+}
+
+.sticky-note-add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+  transform: translateY(-3px) rotate(-1deg);
+}
+
+.sticky-note-editing textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 13.5px;
+  background: none;
+  border: none;
+  color: inherit;
+  resize: vertical;
+  outline: none;
+  box-shadow: none;
+}
+
+.sticky-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
