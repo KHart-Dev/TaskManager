@@ -10,6 +10,7 @@ import {
 } from '../data/store';
 import { PRIORITY_COLORS, projectStatuses } from '../data/selectors';
 import { useTaskContextMenu } from '../components/TaskContextMenu';
+import { dueInfo } from '../due';
 
 interface Props {
   data: AppData;
@@ -160,6 +161,11 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                 {status.name}
                 <span className="muted"> ({columnTasks.length})</span>
                 {status.isDone && <span className="done-label">{t(lang, 'done')}</span>}
+                {columnTasks.length > 0 && (
+                  <span className="column-progress" title={`${Math.round(columnTasks.reduce((sum, x) => sum + x.progress, 0) / columnTasks.length)}%`}>
+                    <i style={{ width: `${columnTasks.reduce((sum, x) => sum + x.progress, 0) / columnTasks.length}%` }} />
+                  </span>
+                )}
               </header>
               <div className="kanban-cards">
                 {columnTasks.map((task) => {
@@ -196,12 +202,10 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                           {t(lang, PRIORITY_LABEL_KEY[task.priority])}
                         </span>
                         {task.dueDate && (() => {
-                          const today = new Date().toISOString().slice(0, 10);
-                          const overdue = task.dueDate < today && !doneIds.has(task.statusId);
-                          const isToday = task.dueDate === today && !doneIds.has(task.statusId);
+                          const info = dueInfo(task.dueDate, lang, doneIds.has(task.statusId));
                           return (
-                            <span className={overdue ? 'due overdue' : isToday ? 'due today' : 'muted'}>
-                              {overdue ? `⚠ ${t(lang, 'overdue')} ` : ''}{task.dueDate}
+                            <span className={info.overdue ? 'due overdue' : info.today ? 'due today' : 'muted'}>
+                              {info.overdue ? '⚠ ' : ''}{info.relative}（{task.dueDate}）
                             </span>
                           );
                         })()}

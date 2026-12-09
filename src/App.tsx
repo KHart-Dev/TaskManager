@@ -10,6 +10,7 @@ import Toolbar from './components/Toolbar';
 import DetailPanel from './components/DetailPanel';
 import DetailPanelFrame from './components/DetailPanelFrame';
 import ShortcutHelp from './components/ShortcutHelp';
+import CommandPalette from './components/CommandPalette';
 import SyncConflictDialog from './components/SyncConflictDialog';
 import { initializeSync, useSyncState, ACCOUNT_CHOICE_KEY } from './data/sync';
 import AccountSettings from './components/AccountSettings';
@@ -32,6 +33,7 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationFailure, setNotificationFailure] = useState(false);
   const [showShortcutHelp, setShowShortcutHelp] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
   const [detailWidth, setDetailWidth] = useState(() => {
     const saved = Number(localStorage.getItem('lattice.detailWidth'));
     return saved >= 280 && saved <= 800 ? saved : 340;
@@ -107,6 +109,11 @@ export default function App() {
   useEffect(() => {
     const viewKeys: ViewKey[] = ['dashboard', 'kanban', 'tree', 'table', 'gantt', 'calendar'];
     const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setShowPalette((visible) => !visible);
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       const editing =
@@ -324,6 +331,14 @@ export default function App() {
         </div>
       )}
       <SyncConflictDialog lang={lang} />
+      {showPalette && (
+        <CommandPalette
+          data={data}
+          setUi={setUi}
+          onClose={() => setShowPalette(false)}
+          onShowShortcuts={() => setShowShortcutHelp(true)}
+        />
+      )}
       {showShortcutHelp && (
         <ShortcutHelp lang={lang} onClose={() => setShowShortcutHelp(false)} />
       )}
