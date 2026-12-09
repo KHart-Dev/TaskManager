@@ -8,18 +8,37 @@ interface Props {
   onOpenDocument: (id: Id) => void;
 }
 
-/** 説明文中のURLをリンク化して表示する */
+/** 説明文・付箋メモ中のURLと [表示名](URL) 記法をリンク化して表示する */
 function linkify(text: string): React.ReactNode[] {
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
-  return parts.map((part, i) =>
-    /^https?:\/\//.test(part) ? (
-      <a key={i} href={part} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-        {part}
-      </a>
-    ) : (
-      <span key={i}>{part}</span>
-    ),
-  );
+  const pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s]+)/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let key = 0;
+  for (const match of text.matchAll(pattern)) {
+    const [full, label, mdUrl, bareUrl] = match;
+    const start = match.index ?? 0;
+    if (start > lastIndex) {
+      nodes.push(<span key={key++}>{text.slice(lastIndex, start)}</span>);
+    }
+    const href = mdUrl ?? bareUrl;
+    nodes.push(
+      <a
+        key={key++}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={href}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {label || href}
+      </a>,
+    );
+    lastIndex = start + full.length;
+  }
+  if (lastIndex < text.length) {
+    nodes.push(<span key={key++}>{text.slice(lastIndex)}</span>);
+  }
+  return nodes;
 }
 
 /** ドキュメント本文から付箋表示用の抜粋を作る */
@@ -77,7 +96,7 @@ export default function ProjectHeader({ data, projectId, onOpenDocument }: Props
             autoFocus
             rows={3}
             value={draft}
-            placeholder={ja ? 'プロジェクトの説明（URLを書くとリンクになります）' : 'Project description (URLs become links)'}
+            placeholder={ja ? 'プロジェクトの説明（URL、または [表示名](URL) でリンクになります）' : 'Project description (URLs or [label](URL) become links)'}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') setEditing(false);
@@ -192,7 +211,7 @@ export default function ProjectHeader({ data, projectId, onOpenDocument }: Props
               autoFocus
               rows={3}
               value={noteDraft ?? ''}
-              placeholder={ja ? 'メモ（URLを書くとリンクになります）' : 'Note (URLs become links)'}
+              placeholder={ja ? 'メモ（URL、または [表示名](URL) でリンクになります）' : 'Note (URLs or [label](URL) become links)'}
               onChange={(e) => setNoteDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setNoteDraft(null);
