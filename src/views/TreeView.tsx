@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { createTask } from '../data/store';
 import { PRIORITY_COLORS, statusName } from '../data/selectors';
 import { useTaskContextMenu } from '../components/TaskContextMenu';
+import { dueInfo } from '../due';
 
 interface Props {
   data: AppData;
@@ -77,7 +78,14 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
           >
             {t(lang, PRIORITY_LABEL_KEY[task.priority])}
           </span>
-          {task.dueDate && <span className="muted small">{task.dueDate}</span>}
+          {task.dueDate && (() => {
+            const info = dueInfo(task.dueDate, lang);
+            return (
+              <span className={info.overdue ? 'due overdue small' : info.today ? 'due today small' : 'muted small'}>
+                {info.overdue ? '⚠ ' : ''}{info.relative}（{task.dueDate}）
+              </span>
+            );
+          })()}
           <span className="muted small">{task.progress}%</span>
           <button
             className="icon-btn"
@@ -121,7 +129,18 @@ export default function TreeView({ data, projectId, tasks, onSelectTask }: Props
 
   return (
     <div className="view">
-      {roots.length === 0 && <div className="empty-state"><Icon name="account_tree" size={48} /><span>{t(lang, 'noTasks')}</span></div>}
+      {roots.length === 0 && (
+        <div className="empty-state">
+          <Icon name="account_tree" size={48} />
+          <span>{t(lang, 'noTasks')}</span>
+          <button
+            className="btn-primary"
+            onClick={() => document.getElementById('task-add-input')?.focus()}
+          >
+            {t(lang, 'addTask')}
+          </button>
+        </div>
+      )}
       {roots.map((task) => renderTask(task, 0))}
       {contextMenu.element}
     </div>

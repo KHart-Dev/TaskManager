@@ -10,6 +10,7 @@ export default function ShortcutHelp({
   onClose: () => void;
 }) {
   const rows: Array<[string, string]> = [
+    ['Ctrl + K', lang === 'ja' ? 'コマンドパレット' : 'Command palette'],
     ['n', t(lang, 'shortcutNewTask')],
     ['/', t(lang, 'shortcutSearch')],
     ['1 – 6', t(lang, 'shortcutSwitchView')],
