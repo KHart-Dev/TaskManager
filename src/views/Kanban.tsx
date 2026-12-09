@@ -195,7 +195,16 @@ export default function Kanban({ data, projectId, tasks, onSelectTask }: Props) 
                         >
                           {t(lang, PRIORITY_LABEL_KEY[task.priority])}
                         </span>
-                        {task.dueDate && <span className="muted">{task.dueDate}</span>}
+                        {task.dueDate && (() => {
+                          const today = new Date().toISOString().slice(0, 10);
+                          const overdue = task.dueDate < today && !doneIds.has(task.statusId);
+                          const isToday = task.dueDate === today && !doneIds.has(task.statusId);
+                          return (
+                            <span className={overdue ? 'due overdue' : isToday ? 'due today' : 'muted'}>
+                              {overdue ? `⚠ ${t(lang, 'overdue')} ` : ''}{task.dueDate}
+                            </span>
+                          );
+                        })()}
                         {childCount > 0 && <span className="muted">{tf(lang, 'childCount', { count: childCount })}</span>}
                         {task.progress > 0 && <span className="muted">{task.progress}%</span>}
                         {taskTags.map((tag) => (

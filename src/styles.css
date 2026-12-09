@@ -1921,3 +1921,202 @@ button:active:not(:disabled) {
 .gantt-row:hover .gantt-label {
   font-weight: 700;
 }
+
+/* ツールデザイナー観点のUI改善:
+   現在地・主操作・状態の判別を、色だけに頼らず形と文字でも示す */
+
+/* 現在地: パンくずを強く、ビュー切替は下線インジケータで示す */
+.breadcrumb {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.view-tabs {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+}
+
+.tab {
+  position: relative;
+  border: none;
+  background: none;
+  border-radius: 4px 4px 0 0;
+  padding: 6px 10px 8px;
+  color: var(--text-muted);
+}
+
+.tab:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.tab.active {
+  color: var(--text);
+  font-weight: 700;
+  background: none;
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: lattice-gauge 320ms var(--ease-out-quint) both;
+  transform-origin: left;
+}
+
+/* 主操作: タスク追加をプライマリに */
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+:root[data-theme='dark'] .btn-primary {
+  color: #0d1220;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.12);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+}
+
+/* 検索のショートカットヒント */
+.search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.search-kbd {
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+/* 期限の状態判別: 色＋文字＋太さ */
+.due.overdue {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.due.today {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* カンバン列: 見出しを固定し、列の範囲を面で示す */
+.kanban-column {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.kanban-column-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 4px 8px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+}
+
+.kanban-card-title {
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.kanban-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+/* 詳細パネル: ラベルとセクションの階層 */
+.detail-section {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+
+.detail-description-label,
+.detail-title-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* 空状態: 次の行動が分かる見た目に */
+.empty-state {
+  border: 1.5px dashed var(--border);
+  border-radius: 10px;
+  padding: 36px 20px;
+  margin: 16px 0;
+  color: var(--text-muted);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* クリック可能範囲の最低サイズ */
+.icon-btn {
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-grid;
+  place-items: center;
+}
+
+/* サイドバーのセクション見出し */
+.sidebar-section {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 14px 8px 4px;
+}
+
+/* スクロールバーを控えめに */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
