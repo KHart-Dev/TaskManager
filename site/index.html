@@ -7,211 +7,254 @@
     <title>Lattice — 個人開発者向けタスク・プロジェクト・ナレッジ管理</title>
     <style>
       :root {
-        --bg: #f7f8fb;
+        --bg: #ffffff;
+        --bg-soft: #f7f7f5;
         --surface: #ffffff;
-        --surface-2: #eef1f7;
-        --border: #dde2ec;
-        --text: #14181f;
-        --muted: #5d6675;
-        --accent: #2563eb;
-        --accent-soft: #e3ecfd;
+        --surface-2: #f1f1ef;
+        --border: #e3e3e0;
+        --text: #111111;
+        --muted: #6b6b68;
+        --accent: #111111;
         --on-accent: #ffffff;
-        --warn-bg: #fdf3e3;
-        --warn-border: #e5c07b;
-        --shadow: 0 8px 24px rgba(20, 30, 60, 0.10);
-        --radius: 10px;
+        --shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+        --radius: 12px;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0e1015;
-          --surface: #171a21;
-          --surface-2: #1e222c;
-          --border: #2b313e;
-          --text: #e8eaf0;
-          --muted: #9aa3b2;
-          --accent: #5b8cff;
-          --accent-soft: #22304f;
-          --on-accent: #0d1220;
-          --warn-bg: #2e2a1c;
-          --warn-border: #8a6d2f;
-          --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+          --bg: #111111;
+          --bg-soft: #171717;
+          --surface: #1a1a1a;
+          --surface-2: #232323;
+          --border: #2e2e2e;
+          --text: #f2f2f0;
+          --muted: #a3a3a0;
+          --accent: #f2f2f0;
+          --on-accent: #111111;
+          --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
         }
       }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
       body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
+        margin: 0; background: var(--bg); color: var(--text);
         font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
-        font-size: 15.5px;
-        line-height: 1.75;
+        font-size: 16px; line-height: 1.75;
       }
-      a { color: var(--accent); }
+      a { color: var(--text); }
+      a:focus-visible, .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-      /* ---------- ナビ ---------- */
+      @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes grow { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: scale(1); } }
+      @keyframes flow { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+      @keyframes gauge { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+      .reveal { opacity: 0; }
+      .reveal.in { animation: rise 700ms var(--ease) both; }
+
+      /* ナビ */
       .nav {
-        position: sticky; top: 0; z-index: 10;
-        backdrop-filter: blur(10px);
-        background: color-mix(in srgb, var(--bg) 82%, transparent);
+        position: sticky; top: 0; z-index: 20;
+        backdrop-filter: blur(12px);
+        background: color-mix(in srgb, var(--bg) 84%, transparent);
         border-bottom: 1px solid var(--border);
       }
-      .nav-inner {
-        max-width: 1080px; margin: 0 auto; padding: 12px 20px;
-        display: flex; align-items: center; gap: 20px;
-      }
-      .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+      .nav-inner { max-width: 1120px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 20px; }
+      .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; text-decoration: none; }
       .logo-mark {
-        width: 30px; height: 30px; border-radius: 8px; flex: none;
-        background:
-          linear-gradient(var(--on-accent), var(--on-accent)) center / 2px 18px no-repeat,
-          linear-gradient(var(--on-accent), var(--on-accent)) center / 18px 2px no-repeat,
-          var(--accent);
+        width: 30px; height: 30px; border-radius: 8px; flex: none; background: var(--accent);
+        background-image:
+          linear-gradient(var(--on-accent), var(--on-accent)),
+          linear-gradient(var(--on-accent), var(--on-accent));
+        background-size: 2px 18px, 18px 2px;
+        background-position: center, center;
+        background-repeat: no-repeat;
+        transition: transform 300ms var(--ease);
       }
-      .nav nav { margin-left: auto; display: flex; gap: 18px; align-items: center; }
-      .nav nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
-      .nav nav a:hover { color: var(--text); }
-      .nav .btn { padding: 7px 16px; font-size: 14px; }
+      .logo:hover .logo-mark { transform: rotate(90deg) scale(1.06); }
+      .nav nav { margin-left: auto; display: flex; gap: 20px; align-items: center; }
+      .nav nav a { color: var(--muted); text-decoration: none; font-size: 14px; transition: color 180ms var(--ease), transform 180ms var(--ease); }
+      .nav nav a:hover { color: var(--text); transform: translateY(-1px); }
 
-      /* ---------- ヒーロー ---------- */
-      .hero { border-bottom: 1px solid var(--border); background: var(--surface); }
-      .hero-inner {
-        position: relative; max-width: 1080px; margin: 0 auto;
-        padding: 72px 20px 56px;
-        display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center;
-      }
-      .badge {
-        display: inline-flex; align-items: center; gap: 8px;
-        background: var(--accent-soft); color: var(--accent);
-        border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-        border-radius: 6px; padding: 3px 10px; font-size: 13px; font-weight: 600;
-      }
-      .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-      h1 { font-size: 52px; line-height: 1.15; margin: 18px 0 6px; letter-spacing: 0.01em; }
-      h1 .grad { color: var(--text); }
-      .tagline { font-size: 19px; font-weight: 600; margin: 0 0 12px; }
-      .lead { color: var(--muted); margin: 0 0 28px; max-width: 34em; }
-      .actions { display: flex; flex-wrap: wrap; gap: 12px; }
       .btn {
         display: inline-flex; align-items: center; gap: 8px;
-        padding: 11px 22px; border-radius: 8px;
-        border: 1px solid var(--accent);
-        background: var(--accent);
-        color: var(--on-accent); font-weight: 700; text-decoration: none;
-        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+        padding: 12px 24px; border-radius: 8px; border: 1px solid var(--accent);
+        background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none;
+        transition: transform 220ms var(--ease), opacity 220ms var(--ease), box-shadow 220ms var(--ease);
       }
-      .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+      .btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 10px 24px rgba(0,0,0,0.18); }
       .btn:active { transform: translateY(0) scale(0.98); }
-      .btn.secondary { background: var(--surface); color: var(--accent); border-color: var(--border); }
-      .note { color: var(--muted); font-size: 13.5px; margin-top: 14px; }
+      .btn.secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+      .nav .btn { padding: 7px 16px; font-size: 14px; color: var(--on-accent); }
+      .nav .btn:hover { color: var(--on-accent); }
 
-      /* ---------- アプリのモック ---------- */
+      /* ヒーロー */
+      .hero { text-align: center; padding: 84px 20px 0; overflow: hidden; }
+      .badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--bg-soft); border: 1px solid var(--border);
+        border-radius: 999px; padding: 4px 14px; font-size: 13px; font-weight: 600;
+        animation: rise 700ms var(--ease) both;
+      }
+      .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text); animation: floaty 2.4s var(--ease) infinite; }
+      h1 {
+        font-size: clamp(40px, 6.5vw, 68px); line-height: 1.18; letter-spacing: -0.01em;
+        margin: 26px auto 18px; max-width: 15em; font-weight: 800;
+        animation: rise 800ms var(--ease) 80ms both;
+      }
+      .lead { color: var(--muted); font-size: 18px; max-width: 38em; margin: 0 auto 32px; animation: rise 800ms var(--ease) 180ms both; }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; animation: rise 800ms var(--ease) 280ms both; }
+      .note { color: var(--muted); font-size: 13.5px; margin: 16px auto 0; max-width: 42em; animation: rise 800ms var(--ease) 360ms both; }
+
+      /* アプリのモック（動く画面） */
+      .mock-wrap { max-width: 1060px; margin: 54px auto 0; padding: 0 20px; animation: rise 900ms var(--ease) 420ms both; }
       .mock {
         background: var(--surface); border: 1px solid var(--border);
-        border-radius: var(--radius); box-shadow: var(--shadow);
-        overflow: hidden; font-size: 12.5px;
+        border-radius: 14px; box-shadow: var(--shadow);
+        overflow: hidden; font-size: 13px; text-align: left;
+        transition: transform 400ms var(--ease);
       }
-      .mock-bar {
-        display: flex; align-items: center; gap: 6px;
-        padding: 10px 14px; border-bottom: 1px solid var(--border);
-        background: var(--surface-2);
-      }
-      .mock-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
-      .mock-bar span { margin-left: 8px; color: var(--muted); font-weight: 600; }
-      .mock-body { display: grid; grid-template-columns: 118px 1fr; min-height: 300px; }
-      .mock-side { border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
-      .mock-side div { padding: 5px 9px; border-radius: 7px; color: var(--muted); white-space: nowrap; overflow: hidden; }
-      .mock-side .on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-      .mock-main { padding: 14px; }
-      .mock-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-      .mock-tabs span { padding: 3px 10px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
-      .mock-tabs .on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
-      .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-      .col { background: var(--surface-2); border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 8px; }
-      .col h4 { margin: 0 2px 2px; font-size: 11.5px; color: var(--muted); letter-spacing: 0.04em; }
+      .mock:hover { transform: translateY(-4px); }
+      .mock-bar { display: flex; align-items: center; gap: 6px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--bg-soft); }
+      .mock-bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border); }
+      .mock-bar span { margin-left: 10px; color: var(--muted); font-weight: 600; }
+      .mock-body { display: grid; grid-template-columns: 168px 1fr; min-height: 380px; }
+      .mock-side { border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 3px; background: var(--bg-soft); }
+      .mock-side div { padding: 6px 10px; border-radius: 6px; color: var(--muted); white-space: nowrap; overflow: hidden; animation: flow 600ms var(--ease) both; }
+      .mock-side div:nth-child(2) { animation-delay: 60ms; }
+      .mock-side div:nth-child(3) { animation-delay: 120ms; }
+      .mock-side div:nth-child(4) { animation-delay: 180ms; }
+      .mock-side div:nth-child(5) { animation-delay: 240ms; }
+      .mock-side div:nth-child(6) { animation-delay: 300ms; }
+      .mock-side .on { background: var(--surface-2); color: var(--text); font-weight: 700; }
+      .mock-side .sec { margin-top: 14px; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+      .mock-main { padding: 20px 22px; }
+      .mock-title { font-size: 21px; font-weight: 800; margin: 0 0 4px; animation: rise 600ms var(--ease) 200ms both; }
+      .mock-sub { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; animation: rise 600ms var(--ease) 280ms both; }
+      .mock-tabs { display: flex; gap: 4px; margin-bottom: 18px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+      .mock-tabs span { padding: 4px 12px; border-radius: 6px; color: var(--muted); transition: transform 200ms var(--ease), background 200ms var(--ease); }
+      .mock-tabs span:hover { transform: translateY(-1px); background: var(--surface-2); color: var(--text); }
+      .mock-tabs .on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+      .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .col { border-radius: 10px; padding: 10px; background: var(--bg-soft); animation: rise 650ms var(--ease) both; }
+      .col:nth-child(1) { animation-delay: 350ms; }
+      .col:nth-child(2) { animation-delay: 470ms; }
+      .col:nth-child(3) { animation-delay: 590ms; }
+      .col h4 { margin: 2px 4px 10px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+      .col h4 i { width: 8px; height: 8px; border-radius: 50%; background: var(--text); display: inline-block; }
+      .col:nth-child(1) h4 i { background: #b8b8b4; }
+      .col:nth-child(3) h4 i { background: #555552; }
       .card {
         background: var(--surface); border: 1px solid var(--border);
-        border-radius: 8px; padding: 8px 10px; line-height: 1.45;
+        border-radius: 8px; padding: 10px 12px; line-height: 1.5; margin-bottom: 9px;
+        animation: grow 560ms var(--ease) both;
+        transition: transform 240ms var(--ease), box-shadow 240ms var(--ease), border-color 240ms var(--ease);
       }
-      .card b { display: block; font-size: 12.5px; }
+      .card:hover { transform: translateY(-3px) scale(1.025); box-shadow: 0 10px 22px rgba(0,0,0,0.13); border-color: var(--text); }
+      .col .card:nth-child(2) { animation-delay: 520ms; }
+      .col .card:nth-child(3) { animation-delay: 600ms; }
+      .col .card:nth-child(4) { animation-delay: 680ms; }
+      .col:nth-child(2) .card:nth-child(2) { animation-delay: 640ms; }
+      .col:nth-child(2) .card:nth-child(3) { animation-delay: 720ms; }
+      .col:nth-child(3) .card:nth-child(2) { animation-delay: 760ms; }
+      .col:nth-child(3) .card:nth-child(3) { animation-delay: 840ms; }
+      .card b { display: block; font-size: 13px; }
       .card small { color: var(--muted); }
-      .tag { display: inline-block; padding: 0 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-top: 5px; }
-      .tag.a { background: var(--accent-soft); color: var(--accent); }
-      .tag.b { background: var(--surface-2); color: var(--muted); }
-      .tag.c { background: color-mix(in srgb, #16a34a 16%, transparent); color: #16a34a; }
-      .bar { height: 5px; border-radius: 3px; background: var(--surface-2); margin-top: 7px; overflow: hidden; }
-      .bar i { display: block; height: 100%; background: var(--accent); }
+      .tag { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-top: 6px; background: var(--surface-2); color: var(--muted); }
+      .tag.dark { background: var(--accent); color: var(--on-accent); }
+      .bar { height: 6px; border-radius: 3px; background: var(--surface-2); margin-top: 8px; overflow: hidden; }
+      .bar i { display: block; height: 100%; background: var(--text); transform-origin: left; animation: gauge 1100ms var(--ease) 900ms both; }
 
-      /* ---------- 本文 ---------- */
-      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 72px; }
-      section { margin-top: 64px; }
-      h2 { font-size: 27px; margin: 0 0 6px; letter-spacing: 0.01em; }
-      .sub { color: var(--muted); margin: 0 0 22px; }
-      .features {
-        display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 14px; margin: 0; padding: 0; list-style: none;
+      /* ツリー＋タイムラインのミニ画面 */
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .mini {
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 20px 22px; transition: transform 300ms var(--ease), box-shadow 300ms var(--ease);
       }
+      .mini:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+      .mini h3 { margin: 0 0 4px; font-size: 19px; }
+      .mini p { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+      .tree div { padding: 5px 8px; border-radius: 6px; font-size: 13.5px; animation: flow 560ms var(--ease) both; transition: transform 220ms var(--ease), background 220ms var(--ease); }
+      .tree div:hover { transform: translateX(4px); background: var(--bg-soft); }
+      .tree .d1 { margin-left: 22px; } .tree .d2 { margin-left: 44px; }
+      .tree div:nth-child(2) { animation-delay: 70ms; } .tree div:nth-child(3) { animation-delay: 140ms; }
+      .tree div:nth-child(4) { animation-delay: 210ms; } .tree div:nth-child(5) { animation-delay: 280ms; }
+      .tree div:nth-child(6) { animation-delay: 350ms; } .tree div:nth-child(7) { animation-delay: 420ms; }
+      .tree .chip { float: right; font-size: 11px; font-weight: 700; background: var(--surface-2); border-radius: 4px; padding: 0 7px; color: var(--muted); }
+      .tree .chip.dark { background: var(--accent); color: var(--on-accent); }
+      .gantt-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; margin: 11px 0; font-size: 12.5px; }
+      .gantt-track { position: relative; height: 16px; background: var(--bg-soft); border-radius: 4px; }
+      .gantt-bar {
+        position: absolute; top: 2px; height: 12px; border-radius: 3px; background: var(--text);
+        transform-origin: left; animation: gauge 900ms var(--ease) both;
+        transition: filter 200ms var(--ease);
+      }
+      .gantt-bar:hover { filter: invert(0.25); }
+      .gantt-bar.light { background: #a8a8a4; }
+      .gantt-bar.mid { background: #5c5c58; }
+
+      /* 本文 */
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
+      section { margin-top: 88px; }
+      h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.3; margin: 0 0 10px; letter-spacing: -0.01em; }
+      .sub { color: var(--muted); margin: 0 0 28px; font-size: 16.5px; }
+      .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
       .features li {
-        background: var(--surface); border: 1px solid var(--border);
-        border-radius: var(--radius); padding: 18px 20px;
-        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px;
+        transition: transform 280ms var(--ease), border-color 280ms var(--ease), box-shadow 280ms var(--ease);
       }
-      .features li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+      .features li:hover { transform: translateY(-4px) scale(1.015); border-color: var(--text); box-shadow: var(--shadow); }
       .features .ic {
-        width: 34px; height: 34px; border-radius: 8px; margin-bottom: 10px;
+        width: 38px; height: 38px; border-radius: 9px; margin-bottom: 12px;
         display: grid; place-items: center; font-size: 18px;
-        background: var(--accent-soft); color: var(--accent);
+        background: var(--accent); color: var(--on-accent);
+        transition: transform 300ms var(--ease);
       }
-      .features strong { display: block; margin-bottom: 4px; font-size: 16px; }
+      .features li:hover .ic { transform: scale(1.12) rotate(-4deg); }
+      .features strong { display: block; margin-bottom: 5px; font-size: 16.5px; }
       .features span { color: var(--muted); font-size: 14px; }
 
       .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-      .panel {
-        background: var(--surface); border: 1px solid var(--border);
-        border-radius: var(--radius); padding: 22px 24px;
-      }
-      .panel h3 { margin: 0 0 8px; font-size: 18px; }
+      .panel { background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 28px; transition: transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+      .panel:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+      .panel h3 { margin: 0 0 10px; font-size: 20px; }
       .panel p, .panel li { color: var(--muted); font-size: 14.5px; }
       .panel ul { padding-left: 20px; margin: 8px 0; }
-      .panel li { margin: 5px 0; }
-      .warn {
-        background: var(--warn-bg); border: 1px solid var(--warn-border);
-        border-radius: 10px; padding: 12px 16px; margin-top: 14px; font-size: 14px;
-      }
-      .warn p { margin: 4px 0; }
+      .panel li { margin: 6px 0; }
+      .panel .actions { justify-content: flex-start; animation: none; margin-top: 18px; }
+      .warn { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--text); border-radius: 8px; padding: 12px 16px; margin-top: 16px; font-size: 14px; }
+      .warn p { margin: 4px 0; color: var(--muted); }
       table { border-collapse: collapse; width: 100%; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
-      th, td { border: 1px solid var(--border); padding: 11px 16px; text-align: left; vertical-align: top; font-size: 14.5px; }
-      th { background: var(--surface-2); white-space: nowrap; width: 170px; }
+      th, td { border: 1px solid var(--border); padding: 12px 18px; text-align: left; vertical-align: top; font-size: 14.5px; }
+      th { background: var(--bg-soft); white-space: nowrap; width: 170px; }
       ul.plain { padding-left: 22px; color: var(--muted); }
-      ul.plain li { margin: 6px 0; }
-      .cta {
-        margin-top: 64px; text-align: center;
-        background: var(--surface);
-        border: 1px solid var(--border); border-radius: 12px; padding: 40px 24px;
-      }
-      .cta h2 { margin-bottom: 8px; }
-      .cta p { color: var(--muted); margin: 0 0 22px; }
-      .cta .actions { justify-content: center; }
-      footer {
-        border-top: 1px solid var(--border); margin-top: 64px; padding: 24px 20px 40px;
-        color: var(--muted); font-size: 13px; text-align: center;
-      }
-      footer a { color: var(--muted); margin: 0 8px; }
-      @media (max-width: 860px) {
-        .hero-inner { grid-template-columns: 1fr; padding-top: 48px; }
-        h1 { font-size: 40px; }
-        .panels { grid-template-columns: 1fr; }
+      ul.plain li { margin: 7px 0; }
+      .cta { margin-top: 88px; text-align: center; background: var(--accent); color: var(--on-accent); border-radius: 18px; padding: 56px 24px; }
+      .cta h2 { margin-bottom: 10px; }
+      .cta p { opacity: 0.75; margin: 0 0 26px; }
+      .cta .actions { animation: none; }
+      .cta .btn { background: var(--on-accent); color: var(--accent); border-color: var(--on-accent); }
+      .cta .btn.secondary { background: transparent; color: var(--on-accent); border-color: color-mix(in srgb, var(--on-accent) 45%, transparent); }
+      footer { border-top: 1px solid var(--border); margin-top: 80px; padding: 28px 20px 44px; color: var(--muted); font-size: 13px; text-align: center; }
+      footer a { color: var(--muted); margin: 0 9px; text-decoration: none; transition: color 180ms var(--ease); }
+      footer a:hover { color: var(--text); }
+
+      @media (max-width: 880px) {
+        .split, .panels { grid-template-columns: 1fr; }
         .nav nav a:not(.btn) { display: none; }
+        .mock-body { grid-template-columns: 1fr; }
+        .mock-side { display: none; }
+        .hero { padding-top: 56px; }
       }
       @media (max-width: 560px) {
         .btn { flex: 1 1 100%; justify-content: center; }
-        .mock-body { grid-template-columns: 1fr; }
-        .mock-side { display: none; }
+        .board { grid-template-columns: 1fr; }
       }
-      a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        * { transition: none !important; }
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+        .reveal { opacity: 1; }
       }
     </style>
   </head>
@@ -220,6 +263,7 @@
       <div class="nav-inner">
         <a class="logo" href="./"><span class="logo-mark"></span>Lattice</a>
         <nav>
+          <a href="#views">ビュー</a>
           <a href="#features">機能</a>
           <a href="#windows">Windows版</a>
           <a href="#browser">ブラウザ版</a>
@@ -231,54 +275,56 @@
     </div>
 
     <div class="hero">
-      <div class="hero-inner">
-        <div>
-          <span class="badge"><span class="dot"></span>最新版 v0.1.4 ・ アプリ内アップデート対応</span>
-          <h1><span class="grad">Lattice</span></h1>
-          <p class="tagline">個人開発者向けタスク・プロジェクト・ナレッジ管理アプリ</p>
-          <p class="lead">
-            情報収集から計画立案、実装タスクの分解、進捗管理までを一元化する開発ワークスペース。
-            カンバン・ツリー・テーブル・ガント・カレンダーの全ビューが同じタスクデータを共有し、
-            ゲーム開発やソフトウェア開発の長期ロードマップ管理に向いています。
-          </p>
-          <div class="actions">
-            <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest/download/Lattice_0.1.4_x64-setup.exe">⬇ Windows版 v0.1.4 をダウンロード</a>
-            <a class="btn secondary" href="./app/">ブラウザで使う</a>
-          </div>
-          <p class="note">Windows版はインストーラー（NSIS）形式。v0.1.2以降はアプリ内から更新できます。ブラウザ版はインストール不要で、スマートフォンからも利用できます。</p>
-        </div>
+      <span class="badge"><span class="dot"></span>最新版 v0.1.4 ・ アプリ内アップデート対応</span>
+      <h1>個人開発のすべてを、<br />ひとつのワークスペースに。</h1>
+      <p class="lead">
+        Latticeは個人開発者向けのタスク・プロジェクト・ナレッジ管理アプリ。
+        カンバン・ツリー・テーブル・ガント・カレンダーの全ビューが同じタスクデータを共有し、
+        情報収集から計画、実装、進捗管理までを一元化します。
+      </p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest/download/Lattice_0.1.4_x64-setup.exe">⬇ Windows版 v0.1.4 をダウンロード</a>
+        <a class="btn secondary" href="./app/">ブラウザで使う</a>
+      </div>
+      <p class="note">Windows版はインストーラー（NSIS）形式。v0.1.2以降はアプリ内から更新できます。ブラウザ版はインストール不要で、スマートフォンからも利用できます。</p>
+    </div>
 
-        <div class="mock" aria-hidden="true">
-          <div class="mock-bar"><i></i><i></i><i></i><span>Lattice — NexusEngine 開発</span></div>
-          <div class="mock-body">
-            <div class="mock-side">
-              <div class="on">▦ ダッシュボード</div>
-              <div>▤ プロジェクト</div>
-              <div>✓ タスク</div>
-              <div>▥ カレンダー</div>
-              <div>✎ ドキュメント</div>
-              <div>⚙ 設定</div>
+    <div class="mock-wrap">
+      <div class="mock" aria-hidden="true">
+        <div class="mock-bar"><i></i><i></i><i></i><span>Lattice — NexusEngine 開発</span></div>
+        <div class="mock-body">
+          <div class="mock-side">
+            <div class="on">▦ ダッシュボード</div>
+            <div>▤ プロジェクト</div>
+            <div>✓ タスク</div>
+            <div>▥ カレンダー</div>
+            <div>✎ ドキュメント</div>
+            <div>⚙ 設定</div>
+            <div class="sec">プロジェクト</div>
+            <div>◆ NexusEngine</div>
+            <div>◆ Lattice</div>
+          </div>
+          <div class="mock-main">
+            <p class="mock-title">NexusEngine 開発</p>
+            <p class="mock-sub">自作ゲームエンジンのロードマップ</p>
+            <div class="mock-tabs">
+              <span class="on">カンバン</span><span>ツリー</span><span>テーブル</span><span>ガント</span><span>カレンダー</span>
             </div>
-            <div class="mock-main">
-              <div class="mock-tabs">
-                <span class="on">カンバン</span><span>ツリー</span><span>テーブル</span><span>ガント</span><span>カレンダー</span>
+            <div class="board">
+              <div class="col">
+                <h4><i></i>未着手　2</h4>
+                <div class="card"><b>レイトレーシング対応</b><small>サブタスク 0/6</small><br /><span class="tag">レンダリング</span></div>
+                <div class="card"><b>物理エンジン統合</b><small>見積もり 3日</small><br /><span class="tag">エンジン</span></div>
               </div>
-              <div class="board">
-                <div class="col">
-                  <h4>未着手</h4>
-                  <div class="card"><b>レイトレーシング対応</b><small>サブタスク 0/6</small><br /><span class="tag b">レンダリング</span></div>
-                  <div class="card"><b>物理エンジン統合</b><small>見積もり 3日</small><br /><span class="tag a">エンジン</span></div>
-                </div>
-                <div class="col">
-                  <h4>進行中</h4>
-                  <div class="card"><b>エディタUI改善</b><small>進捗 65%</small><div class="bar"><i style="width:65%"></i></div><span class="tag a">ツール</span></div>
-                  <div class="card"><b>アニメーション編集</b><small>サブタスク 4/9</small><br /><span class="tag b">アニメーション</span></div>
-                </div>
-                <div class="col">
-                  <h4>完了</h4>
-                  <div class="card"><b>入力システム</b><small>完了</small><br /><span class="tag c">エンジン</span></div>
-                  <div class="card"><b>シェーダーキャッシュ</b><small>完了</small><br /><span class="tag c">レンダリング</span></div>
-                </div>
+              <div class="col">
+                <h4><i></i>進行中　2</h4>
+                <div class="card"><b>エディタUI改善</b><small>進捗 65%</small><div class="bar"><i style="width:65%"></i></div><span class="tag dark">ツール</span></div>
+                <div class="card"><b>アニメーション編集</b><small>サブタスク 4/9</small><div class="bar"><i style="width:44%; animation-delay:1050ms"></i></div><span class="tag">アニメーション</span></div>
+              </div>
+              <div class="col">
+                <h4><i></i>完了　2</h4>
+                <div class="card"><b>入力システム</b><small>完了</small><br /><span class="tag">エンジン</span></div>
+                <div class="card"><b>シェーダーキャッシュ</b><small>完了</small><br /><span class="tag">レンダリング</span></div>
               </div>
             </div>
           </div>
@@ -287,7 +333,38 @@
     </div>
 
     <div class="wrap">
-      <section id="features">
+      <section id="views" class="reveal">
+        <h2>同じタスクを、好きな見方で。</h2>
+        <p class="sub">ビューごとにデータを作り直す必要はありません。ツリーで分解し、タイムラインで日程を見渡す。すべて同じタスクです。</p>
+        <div class="split">
+          <div class="mini">
+            <h3>ツリー表示</h3>
+            <p>タスクを何階層でも分解。全体像を把握しながら、細部まで整理できます。</p>
+            <div class="tree">
+              <div>▾ エディタUI改善<span class="chip dark">進行中</span></div>
+              <div class="d1">▾ アウトライナー刷新<span class="chip">65%</span></div>
+              <div class="d2">ドラッグ＆ドロップ対応</div>
+              <div class="d2">検索フィルター追加</div>
+              <div class="d1">▸ インスペクタ整理<span class="chip">未着手</span></div>
+              <div>▾ レンダリング<span class="chip">進行中</span></div>
+              <div class="d1">シェーダーキャッシュ<span class="chip dark">完了</span></div>
+            </div>
+          </div>
+          <div class="mini">
+            <h3>タイムライン表示</h3>
+            <p>ガントチャートで日程と依存関係を可視化。先行タスクの変更は後続へ自動で伝播します。</p>
+            <div>
+              <div class="gantt-row"><span>入力システム</span><div class="gantt-track"><div class="gantt-bar light" style="left:2%; width:30%; animation-delay:150ms"></div></div></div>
+              <div class="gantt-row"><span>エディタUI</span><div class="gantt-track"><div class="gantt-bar" style="left:24%; width:46%; animation-delay:300ms"></div></div></div>
+              <div class="gantt-row"><span>アニメーション</span><div class="gantt-track"><div class="gantt-bar mid" style="left:48%; width:36%; animation-delay:450ms"></div></div></div>
+              <div class="gantt-row"><span>物理統合</span><div class="gantt-track"><div class="gantt-bar light" style="left:66%; width:30%; animation-delay:600ms"></div></div></div>
+              <div class="gantt-row"><span>レイトレーシング</span><div class="gantt-track"><div class="gantt-bar mid" style="left:78%; width:20%; animation-delay:750ms"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="reveal">
         <h2>主な機能</h2>
         <p class="sub">Quire・Notion・Linear・Trello・Obsidianの長所を、個人開発者のワークフローに合わせて組み合わせました。</p>
         <ul class="features">
@@ -306,7 +383,7 @@
         </ul>
       </section>
 
-      <section>
+      <section class="reveal">
         <h2>使い方を選ぶ</h2>
         <p class="sub">データはまず手元に保存されます。同期は任意です。</p>
         <div class="panels">
@@ -318,7 +395,7 @@
               OS通知、AIプロバイダー接続、アプリ内アップデートが使えます。
               インストール時はスタートメニューのショートカットを作成してください（Windows通知の利用に必要です）。
             </p>
-            <div class="actions" style="margin-top:16px">
+            <div class="actions">
               <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest/download/Lattice_0.1.4_x64-setup.exe">⬇ v0.1.4 をダウンロード</a>
             </div>
             <div class="warn">
@@ -338,14 +415,14 @@
               <li>ブラウザのサイトデータを削除するとデータも消えるため、定期的なJSONバックアップをおすすめします。</li>
               <li>OS通知とAIプロバイダー接続はWindows版のみ。ブラウザ版ではアプリ内通知とローカル簡易分解が使えます。</li>
             </ul>
-            <div class="actions" style="margin-top:16px">
+            <div class="actions">
               <a class="btn secondary" href="./app/">ブラウザで使う</a>
             </div>
           </div>
         </div>
       </section>
 
-      <section>
+      <section class="reveal">
         <h2>動作環境</h2>
         <p class="sub">軽量で、個人のPCでも快適に動きます。</p>
         <table>
@@ -354,7 +431,7 @@
         </table>
       </section>
 
-      <section>
+      <section class="reveal">
         <h2>既知の制約</h2>
         <p class="sub">正直にお伝えします。</p>
         <ul class="plain">
@@ -365,15 +442,15 @@
         </ul>
       </section>
 
-      <section id="feedback">
+      <section id="feedback" class="reveal">
         <h2>ご意見・ご要望</h2>
         <p class="sub">使ってみた感想、不具合の報告、追加してほしい機能などをお聞かせください。いただいたご意見は開発の参考にし、可能なものから順次対応します。</p>
-        <div class="actions">
+        <div class="actions" style="justify-content:flex-start; animation:none">
           <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfidveh9ixMEEQT4JQSpVxEoNaahAFPdaUZLVQMjAgpnKSs6g/viewform?usp=header" target="_blank" rel="noopener">✎ ご意見フォームを開く</a>
         </div>
       </section>
 
-      <div class="cta">
+      <div class="cta reveal">
         <h2>Lattice を始める</h2>
         <p>最新版 v0.1.4 はアプリ内アップデート対応。まずはブラウザ版で試すこともできます。</p>
         <div class="actions">
@@ -392,5 +469,18 @@
         <a href="https://docs.google.com/forms/d/e/1FAIpQLSfidveh9ixMEEQT4JQSpVxEoNaahAFPdaUZLVQMjAgpnKSs6g/viewform?usp=header" target="_blank" rel="noopener">ご意見・ご要望</a>
       </p>
     </footer>
+
+    <script>
+      // スクロールでセクションをふわりと表示する
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('in');
+            io.unobserve(e.target);
+          }
+        }
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    </script>
   </body>
 </html>
