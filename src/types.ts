@@ -60,6 +60,8 @@ export interface TaskDependency {
 
 export interface Tag {
   id: Id;
+  /** 所属プロジェクト。タグはプロジェクトごとに分ける。旧データの未使用タグは null（未割り当て） */
+  projectId?: Id | null;
   name: string;
   color: string;
 }

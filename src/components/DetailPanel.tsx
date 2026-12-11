@@ -292,7 +292,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
           >
             <option value="">{lang === 'ja' ? '既存のタグから選ぶ' : 'Choose an existing tag'}</option>
             {data.tags
-              .filter((tag) => !task.tagIds.includes(tag.id))
+              .filter((tag) => tag.projectId === task.projectId && !task.tagIds.includes(tag.id))
               .map((tag) => (
                 <option key={tag.id} value={tag.id}>{tag.name}</option>
               ))}
@@ -303,7 +303,7 @@ export default function DetailPanel({ data, taskId, onClose, onSelectTask, onOpe
             onChange={(e) => setTagName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && tagName.trim()) {
-                const id = createTag(tagName.trim(), '#0891b2');
+                const id = createTag(tagName.trim(), '#0891b2', task.projectId);
                 if (!task.tagIds.includes(id)) {
                   updateTask(task.id, { tagIds: [...task.tagIds, id] });
                 }
