@@ -159,6 +159,35 @@ check('backup: invalid version and settings rejected', () => {
   assert.throws(() => readBackup({ ...baseBackup(), settings: { theme: 'blue', language: 'ja' } }));
   assert.throws(() => readBackup({ ...baseBackup(), tasks: 'nope' }));
 });
+check('backup: shared tags are split per project', () => {
+  const backup = { ...baseBackup(),
+    projects: [
+      { id: 'p1', name: 'P1', description: '', color: '#000', favorite: false, sortOrder: 0, createdAt: '' },
+      { id: 'p2', name: 'P2', description: '', color: '#000', favorite: false, sortOrder: 1, createdAt: '' },
+    ],
+    tasks: [
+      task('a', { projectId: 'p1', tagIds: ['shared', 'only-p1'] }),
+      task('b', { projectId: 'p2', tagIds: ['shared'] }),
+    ],
+    tags: [
+      { id: 'shared', name: '共通', color: '#111' },
+      { id: 'only-p1', name: 'P1のみ', color: '#222' },
+      { id: 'unused', name: '未使用', color: '#333' },
+    ],
+  };
+  const d = readBackup(backup);
+  const byId = new Map(d.tags.map((t) => [t.id, t]));
+  assert.equal(byId.get('shared').projectId, 'p1');
+  assert.equal(byId.get('only-p1').projectId, 'p1');
+  assert.equal(byId.get('unused').projectId, null);
+  const clone = d.tags.find((t) => t.name === '共通' && t.projectId === 'p2');
+  assert.ok(clone, 'p2 clone of shared tag exists');
+  assert.deepEqual(d.tasks.find((t) => t.id === 'a').tagIds, ['shared', 'only-p1']);
+  assert.deepEqual(d.tasks.find((t) => t.id === 'b').tagIds, [clone.id]);
+  // 移行済みデータを再読み込みしても増殖しない
+  const again = readBackup(JSON.parse(JSON.stringify(d)));
+  assert.equal(again.tags.length, d.tags.length);
+});
 check('backup: round-trip through JSON', () => {
   const d = readBackup(baseBackup());
   d.projects.push({ id: 'p1', name: 'P', description: '', color: '#000', favorite: false, sortOrder: 0, createdAt: '' });

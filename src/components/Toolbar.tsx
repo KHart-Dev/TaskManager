@@ -58,6 +58,11 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
     ui.scope.kind === 'project'
       ? projectStatuses(data, ui.scope.projectId)
       : [];
+  // タグはプロジェクトごと。プロジェクト表示中はそのプロジェクトのタグだけを出す。
+  const scopeProjectId = ui.scope.kind === 'project' ? ui.scope.projectId : null;
+  const visibleTags = scopeProjectId
+    ? data.tags.filter((tag) => tag.projectId === scopeProjectId)
+    : data.tags;
 
   return (
     <header className="toolbar">
@@ -165,16 +170,18 @@ export default function Toolbar({ data, ui, setUi, showNotifications, onToggleNo
           <option value="medium">{t(lang, 'priorityMedium')}</option>
           <option value="low">{t(lang, 'priorityLow')}</option>
         </select>
-        {data.tags.length > 0 && (
+        {visibleTags.length > 0 && (
           <select
             value={ui.filterTagId ?? ''}
             onChange={(e) => setUi({ filterTagId: e.target.value || null })}
             title={t(lang, 'filterTag')}
           >
             <option value="">{t(lang, 'filterTag')}: {t(lang, 'allProjects')}</option>
-            {data.tags.map((tag) => (
+            {visibleTags.map((tag) => (
               <option key={tag.id} value={tag.id}>
-                {tag.name}
+                {ui.scope.kind === 'project' || !tag.projectId
+                  ? tag.name
+                  : `${tag.name}（${projectName(data, tag.projectId)}）`}
               </option>
             ))}
           </select>

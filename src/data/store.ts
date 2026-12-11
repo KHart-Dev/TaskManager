@@ -260,6 +260,7 @@ export function deleteProject(id: Id) {
     d.projects = d.projects.filter((p) => p.id !== id);
     d.tasks = d.tasks.filter((t) => t.projectId !== id);
     d.statuses = d.statuses.filter((s) => s.projectId !== id);
+    d.tags = d.tags.filter((t) => t.projectId !== id);
     d.milestones = d.milestones.filter((m) => m.projectId !== id);
     d.dependencies = d.dependencies.filter(
       (dep) => !taskIds.has(dep.predecessorId) && !taskIds.has(dep.successorId),
@@ -473,12 +474,12 @@ export function deleteDependency(id: Id) {
 
 // ---------- タグ ----------
 
-export function createTag(name: string, color: string): Id {
-  const existing = data.tags.find((t) => t.name === name);
+export function createTag(name: string, color: string, projectId: Id): Id {
+  const existing = data.tags.find((t) => t.name === name && t.projectId === projectId);
   if (existing) return existing.id;
   const id = uid();
   update((d) => {
-    d.tags.push({ id, name, color });
+    d.tags.push({ id, projectId, name, color });
   });
   return id;
 }

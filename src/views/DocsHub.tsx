@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
 import type { AppData, DocumentFormat, Id } from '../types';
 import { t, tf } from '../i18n';
@@ -31,8 +31,24 @@ export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc
   const [newDocFolderId, setNewDocFolderId] = useState<string>('');
   const [mode, setMode] = useState<'edit' | 'preview' | 'split'>('split');
   const [linkTaskId, setLinkTaskId] = useState('');
+  const [linkProjectId, setLinkProjectId] = useState('');
+  const [linkTaskQuery, setLinkTaskQuery] = useState('');
 
   const doc = data.documents.find((d) => d.id === selectedDocId) ?? null;
+
+  // ドキュメントを開いたら、フォルダ名と同名のプロジェクトがあれば
+  // 関連タスクの候補をそのプロジェクトに絞った状態から始める。
+  useEffect(() => {
+    const folder = data.folders.find((f) => f.id === doc?.folderId);
+    const project = folder
+      ? data.projects.find((p) => p.name === folder.name)
+      : undefined;
+    setLinkProjectId(project?.id ?? '');
+    setLinkTaskId('');
+    setLinkTaskQuery('');
+    // ドキュメント切替時のみ初期化する
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDocId]);
 
   const previewHtml = useMemo(() => {
     if (!doc) return '';
@@ -57,6 +73,14 @@ export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc
   );
 
   const links = doc ? data.docTaskLinks.filter((l) => l.documentId === doc.id) : [];
+  const linkedTaskIds = new Set(links.map((l) => l.taskId));
+  const linkCandidates = data.tasks.filter(
+    (x) =>
+      !linkedTaskIds.has(x.id) &&
+      (!linkProjectId || x.projectId === linkProjectId) &&
+      (!linkTaskQuery.trim() ||
+        x.title.toLowerCase().includes(linkTaskQuery.trim().toLowerCase())),
+  );
 
   return (
     <div className="view docs-hub">
@@ -289,11 +313,36 @@ export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc
                 );
               })}
               <div className="inline-form">
+                <select
+                  value={linkProjectId}
+                  aria-label={lang === 'ja' ? 'プロジェクトで絞り込み' : 'Filter by project'}
+                  onChange={(e) => {
+                    setLinkProjectId(e.target.value);
+                    setLinkTaskId('');
+                  }}
+                >
+                  <option value="">{t(lang, 'allProjects')}</option>
+                  {data.projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={linkTaskQuery}
+                  placeholder={lang === 'ja' ? 'タスク名で検索' : 'Search tasks'}
+                  onChange={(e) => {
+                    setLinkTaskQuery(e.target.value);
+                    setLinkTaskId('');
+                  }}
+                />
                 <select value={linkTaskId} onChange={(e) => setLinkTaskId(e.target.value)}>
                   <option value="">{t(lang, 'selectTask')}</option>
-                  {data.tasks.map((x) => (
+                  {linkCandidates.map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.title}
+                      {linkProjectId
+                        ? x.title
+                        : `${x.title}（${data.projects.find((p) => p.id === x.projectId)?.name ?? '-'}）`}
                     </option>
                   ))}
                 </select>

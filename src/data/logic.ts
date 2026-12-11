@@ -6,6 +6,7 @@ import type {
   Id,
   Reminder,
   SavedView,
+  Tag,
   Task,
 } from '../types.ts';
 import { emptyData } from '../types.ts';
@@ -23,6 +24,56 @@ export function acknowledgeCompletedTaskReminders(draft: AppData) {
     reminder.status = 'acknowledged';
     reminder.acknowledgedAt = now();
   }
+}
+
+/**
+ * タグをプロジェクトごとに分ける移行。
+ * 旧データの共有タグは、使用しているプロジェクトへ割り当てる。
+ * 複数プロジェクトで使われているタグはプロジェクトごとに複製し、
+ * 各タスクの参照を複製側へ付け替える。未使用タグは未割り当て（null）のまま残す。
+ */
+function scopeTagsToProjects(
+  tags: Tag[],
+  tasks: Task[],
+  savedViews: SavedView[],
+): { tags: Tag[]; tasks: Task[] } {
+  const projectsUsing = new Map<Id, Id[]>();
+  for (const task of tasks) {
+    for (const tagId of task.tagIds ?? []) {
+      const list = projectsUsing.get(tagId) ?? [];
+      if (!list.includes(task.projectId)) list.push(task.projectId);
+      projectsUsing.set(tagId, list);
+    }
+  }
+  const existingIds = new Set(tags.map((t) => t.id));
+  const remap = new Map<string, Id>(); // `${tagId}\0${projectId}` -> 付け替え先タグID
+  const scopedTags: Tag[] = [];
+  for (const tag of tags) {
+    const using = projectsUsing.get(tag.id) ?? [];
+    const primary = tag.projectId ?? using[0] ?? null;
+    scopedTags.push({ ...tag, projectId: primary });
+    for (const projectId of using) {
+      if (projectId === primary) continue;
+      let cloneId = `${tag.id}__${projectId}`;
+      while (existingIds.has(cloneId)) cloneId += '_';
+      existingIds.add(cloneId);
+      scopedTags.push({ ...tag, id: cloneId, projectId });
+      remap.set(`${tag.id}\0${projectId}`, cloneId);
+    }
+  }
+  if (remap.size === 0) return { tags: scopedTags, tasks };
+  const scopedTasks = tasks.map((task) => ({
+    ...task,
+    tagIds: [...new Set((task.tagIds ?? []).map(
+      (tagId) => remap.get(`${tagId}\0${task.projectId}`) ?? tagId,
+    ))],
+  }));
+  for (const view of savedViews) {
+    if (view.projectId && view.filterTagId) {
+      view.filterTagId = remap.get(`${view.filterTagId}\0${view.projectId}`) ?? view.filterTagId;
+    }
+  }
+  return { tags: scopedTags, tasks: scopedTasks };
 }
 
 /** JSONバックアップ／保存スナップショットを読み、旧形式を現行形式へ移行する。 */
@@ -95,7 +146,8 @@ export function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'
     }));
   const settings = { ...snapshot.settings };
   if (typeof settings.autoReschedule !== 'boolean') settings.autoReschedule = true;
-  const migrated: AppData = { ...snapshot, version: 2, reminders, savedViews, attachments, settings };
+  const { tags, tasks } = scopeTagsToProjects(snapshot.tags, snapshot.tasks, savedViews);
+  const migrated: AppData = { ...snapshot, version: 2, reminders, savedViews, attachments, settings, tags, tasks };
   acknowledgeCompletedTaskReminders(migrated);
   return migrated;
 }
