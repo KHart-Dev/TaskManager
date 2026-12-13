@@ -4,6 +4,8 @@ use serde_json::Value;
 use std::{error::Error, fs, path::Path, time::Duration};
 use tauri::{AppHandle, Manager};
 
+mod vault;
+
 #[cfg(windows)]
 mod notifications;
 
@@ -178,7 +180,7 @@ async fn save_snapshot(app: AppHandle, revision: i64, payload: Value) -> Result<
 }
 
 pub fn run() {
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default().manage(vault::Vault::default());
     #[cfg(windows)]
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(
@@ -205,6 +207,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_snapshot,
             save_snapshot,
+            vault::vault_pick,
+            vault::vault_watch,
+            vault::vault_scan,
+            vault::vault_write,
             notifications::notification_permission,
             notifications::show_reminder_notification,
             notifications::take_reminder_activations,
@@ -214,7 +220,10 @@ pub fn run() {
             ai::ai_request,
         ]);
     #[cfg(not(windows))]
-    let builder = builder.invoke_handler(tauri::generate_handler![load_snapshot, save_snapshot]);
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        load_snapshot, save_snapshot, vault::vault_pick, vault::vault_watch,
+        vault::vault_scan, vault::vault_write,
+    ]);
     builder
         .run(tauri::generate_context!())
         .expect("error while running Lattice");

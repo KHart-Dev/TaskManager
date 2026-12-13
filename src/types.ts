@@ -2,6 +2,7 @@
 // 全ビューがこの単一データを共有する。ビューごとの個別データ保持は禁止。
 
 export type Id = string;
+export const UNCLASSIFIED_PROJECT_ID = 'lattice:unclassified';
 
 export interface ProjectNote {
   id: Id;
@@ -152,6 +153,8 @@ export interface UserSettings {
   language: Language;
   /** 依存関係に基づく日程の自動再スケジュール。未設定（旧データ）はオン扱い。 */
   autoReschedule?: boolean;
+  /** Inbox の受領記録。端末内のファイルパスを含む。 */
+  vaultTaskReceipts?: string[];
 }
 
 export interface AppData {

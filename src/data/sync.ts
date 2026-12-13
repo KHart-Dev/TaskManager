@@ -7,7 +7,9 @@ import { useSyncExternalStore } from 'react';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type { AppData } from '../types';
 import { getData, replaceDataFromSync, subscribeDataChanges, waitForSave } from './store';
+import { prepareVaultForAccountSync, subscribeVaultSync, vaultReadyForAccountSync } from './vaultSync';
 import {
+  accountSnapshot,
   decideSyncAction,
   hashString,
   isEmptyData,
@@ -28,6 +30,7 @@ export function setAutoLogin(enabled: boolean) {
 const UPLOAD_DEBOUNCE_MS = 2000;
 
 export type SyncStatus =
+  | 'vaultPending'
   | 'unconfigured' // 環境変数未設定
   | 'signedOut'
   | 'syncing'
@@ -41,6 +44,7 @@ export interface SyncConflict {
   serverTaskCount: number;
   localUpdatedAt: string | null;
   localTaskCount: number;
+  changedSinceReview?: boolean;
 }
 
 export interface SyncState {
@@ -111,7 +115,7 @@ function saveMeta(meta: SyncMeta) {
 }
 
 function localHash(): string {
-  return hashString(JSON.stringify(getData()));
+  return payloadHash(accountSnapshot(getData()));
 }
 
 function payloadHash(payload: unknown): string {
@@ -122,10 +126,10 @@ function payloadHash(payload: unknown): string {
 
 let currentUser: User | null = null;
 let initialized = false;
-let initialSyncDone = false;
 let syncInFlight: Promise<void> | null = null;
+let syncAgain = false;
 let uploadTimer: number | undefined;
-let pendingServerPayload: { payload: AppData; info: ServerSnapshotInfo } | null = null;
+let pendingConflict: { revision: number; localHash: string } | null = null;
 
 const PUBLIC_APP_URL = 'https://lattice-anu.pages.dev/app/';
 
@@ -206,9 +210,10 @@ async function upload(
   supabase: SupabaseClient,
   userId: string,
   expectedRevision: number | null,
+  payload: AppData,
 ): Promise<boolean> {
-  await waitForSave();
-  const payload = getData();
+  if (!await waitForSave()) throw new Error('Could not save the local snapshot');
+  if (currentUser?.id !== userId) return false;
   const nextRevision = (expectedRevision ?? 0) + 1;
   if (expectedRevision === null) {
     const { error } = await supabase
@@ -229,6 +234,7 @@ async function upload(
     if (error) throw new Error(error.message);
     if (!data || data.length === 0) return false; // revision不一致＝他端末が先に更新
   }
+  if (currentUser?.id !== userId) return false;
   saveMeta({
     userId,
     serverRevision: nextRevision,
@@ -253,151 +259,177 @@ function applyDownload(userId: string, row: SnapshotRow): boolean {
   return true;
 }
 
+function showConflict(userId: string, row: SnapshotRow, changedSinceReview = false) {
+  pendingConflict = { revision: row.revision, localHash: localHash() };
+  setState({
+    status: 'conflict',
+    errorMessage: null,
+    conflict: {
+      serverRevision: row.revision,
+      serverUpdatedAt: row.updated_at,
+      serverTaskCount: Array.isArray(row.payload?.tasks) ? row.payload.tasks.length : 0,
+      localUpdatedAt: loadMeta(userId)?.localUpdatedAt ?? null,
+      localTaskCount: getData().tasks.length,
+      changedSinceReview,
+    },
+  });
+}
+
+async function settleVault(userId: string) {
+  const ready = await prepareVaultForAccountSync();
+  if (currentUser?.id !== userId) return false;
+  if (ready) return true;
+  pendingConflict = null;
+  setState({ status: 'vaultPending', conflict: null, errorMessage: null });
+  return false;
+}
+
 async function runSync(): Promise<void> {
   const supabase = getClient();
   const user = currentUser;
   if (!supabase || !user) return;
   setState({ status: 'syncing', errorMessage: null });
   try {
-    const meta = loadMeta(user.id);
     const row = await fetchServer(supabase, user.id);
+    if (!await settleVault(user.id)) return;
+    const meta = loadMeta(user.id);
+    const payload = accountSnapshot(getData());
+    const hash = payloadHash(payload);
     const serverInfo: ServerSnapshotInfo | null = row
       ? {
           revision: row.revision,
           updatedAt: row.updated_at,
           taskCount: Array.isArray(row.payload?.tasks) ? row.payload.tasks.length : 0,
-          hash: payloadHash(row.payload),
+          hash: payloadHash(accountSnapshot(row.payload)),
         }
       : null;
-    const hash = localHash();
     const action = decideSyncAction({
       hasMeta: meta !== null,
       localDirty: meta ? hash !== meta.syncedHash : false,
-      localEmpty: isEmptyData(getData()),
+      localEmpty: isEmptyData(payload),
       localHash: hash,
       server: serverInfo,
       metaServerRevision: meta?.serverRevision ?? null,
     });
 
-    if (action === 'upToDate') {
-      if (row) {
-        saveMeta({
-          userId: user.id,
-          serverRevision: row.revision,
-          syncedHash: hash,
-          lastSyncedAt: meta?.lastSyncedAt ?? new Date().toISOString(),
-          localUpdatedAt: meta?.localUpdatedAt ?? null,
-        });
-        setState({ lastSyncedAt: meta?.lastSyncedAt ?? new Date().toISOString() });
-      }
-      setState({ status: 'idle', conflict: null });
-    } else if (action === 'download' && row) {
+    if (action === 'conflict' && row) {
+      showConflict(user.id, row);
+      return;
+    }
+    if (action === 'download' && row) {
       if (!applyDownload(user.id, row)) throw new Error('invalid server payload');
-      setState({ status: 'idle', conflict: null });
-    } else if (action === 'upload') {
-      const ok = await upload(supabase, user.id, row ? row.revision : null);
+    }
+    if (action === 'upload') {
+      const ok = await upload(supabase, user.id, row?.revision ?? null, payload);
+      if (currentUser?.id !== user.id) return;
       if (!ok) {
-        // アップロード直前に他端末が更新した。最新を取り直して競合として提示する。
-        await presentConflict(supabase, user.id);
+        await refreshConflict(supabase, user.id);
         return;
       }
-      setState({ status: 'idle', conflict: null });
-    } else if (action === 'conflict' && row && serverInfo) {
-      pendingServerPayload = { payload: row.payload, info: serverInfo };
-      setState({
-        status: 'conflict',
-        conflict: {
-          serverRevision: row.revision,
-          serverUpdatedAt: row.updated_at,
-          serverTaskCount: serverInfo.taskCount,
-          localUpdatedAt: meta?.localUpdatedAt ?? null,
-          localTaskCount: getData().tasks.length,
-        },
-      });
     }
-    initialSyncDone = true;
+    if (action === 'upToDate' && row) {
+      const lastSyncedAt = meta?.lastSyncedAt ?? new Date().toISOString();
+      saveMeta({
+        userId: user.id,
+        serverRevision: row.revision,
+        syncedHash: hash,
+        lastSyncedAt,
+        localUpdatedAt: meta?.localUpdatedAt ?? null,
+      });
+      setState({ lastSyncedAt });
+    }
+    pendingConflict = null;
+    setState({ status: 'idle', conflict: null });
   } catch (error) {
-    // オフライン・通信エラー時はローカル保存を継続し、エラー表示のみ行う。
-    setState({
-      status: 'error',
-      errorMessage: error instanceof Error ? error.message : String(error),
-    });
+    syncError(user.id, error);
   }
 }
 
-async function presentConflict(supabase: SupabaseClient, userId: string): Promise<void> {
+function syncError(userId: string, error: unknown) {
+  if (currentUser?.id !== userId) return;
+  setState({
+    status: pendingConflict ? 'conflict' : 'error',
+    errorMessage: error instanceof Error ? error.message : String(error),
+  });
+}
+
+async function refreshConflict(supabase: SupabaseClient, userId: string) {
   const row = await fetchServer(supabase, userId);
-  if (!row) {
-    setState({ status: 'idle', conflict: null });
+  if (currentUser?.id !== userId) return;
+  if (row) {
+    showConflict(userId, row, true);
     return;
   }
-  const info: ServerSnapshotInfo = {
-    revision: row.revision,
-    updatedAt: row.updated_at,
-    taskCount: Array.isArray(row.payload?.tasks) ? row.payload.tasks.length : 0,
-    hash: payloadHash(row.payload),
-  };
-  pendingServerPayload = { payload: row.payload, info };
-  setState({
-    status: 'conflict',
-    conflict: {
-      serverRevision: row.revision,
-      serverUpdatedAt: row.updated_at,
-      serverTaskCount: info.taskCount,
-      localUpdatedAt: loadMeta(userId)?.localUpdatedAt ?? null,
-      localTaskCount: getData().tasks.length,
-    },
-  });
-  initialSyncDone = true;
+  pendingConflict = null;
+  setState({ status: 'error', conflict: null, errorMessage: 'Server snapshot no longer exists' });
 }
 
-/** 手動同期・起動時・ログイン時・オンライン復帰時に呼ぶ。多重実行は直列化する。 */
-export function syncNow(): Promise<void> {
-  if (!syncConfigured || !currentUser) return Promise.resolve();
-  if (state.status === 'conflict') return Promise.resolve();
-  syncInFlight ??= runSync().finally(() => {
+function runExclusive(operation: () => Promise<void>): Promise<void> {
+  syncInFlight ??= Promise.resolve().then(operation).finally(() => {
     syncInFlight = null;
+    if (syncAgain) {
+      syncAgain = false;
+      scheduleUpload();
+    }
   });
   return syncInFlight;
 }
 
-/** 競合の解決。'server' はサーバー採用、'local' はこの端末のデータで上書き。 */
-export async function resolveConflict(choice: 'server' | 'local'): Promise<void> {
+/** 手動同期・起動時・ログイン時・オンライン復帰時に呼ぶ。多重実行は直列化する。 */
+export function syncNow(): Promise<void> {
+  if (!syncConfigured || !currentUser || state.status === 'conflict') return Promise.resolve();
+  if (syncInFlight) syncAgain = true;
+  return runExclusive(runSync);
+}
+
+/** 採用前に Vault、端末、サーバーを再確認し、確認後に変わった内容は再提示する。 */
+export function resolveConflict(choice: 'server' | 'local'): Promise<void> {
   const supabase = getClient();
   const user = currentUser;
-  const pending = pendingServerPayload;
-  if (!supabase || !user || !pending) return;
-  setState({ status: 'syncing', errorMessage: null });
-  try {
-    if (choice === 'server') {
-      const row: SnapshotRow = {
-        revision: pending.info.revision,
-        payload: pending.payload,
-        updated_at: pending.info.updatedAt,
-      };
-      if (!applyDownload(user.id, row)) throw new Error('invalid server payload');
-    } else {
-      const ok = await upload(supabase, user.id, pending.info.revision);
-      if (!ok) {
-        await presentConflict(supabase, user.id);
+  const pending = pendingConflict;
+  if (!supabase || !user || !pending || state.status !== 'conflict') return Promise.resolve();
+  return runExclusive(async () => {
+    setState({ status: 'syncing', errorMessage: null });
+    try {
+      const row = await fetchServer(supabase, user.id);
+      if (!await settleVault(user.id)) return;
+      if (!row) {
+        pendingConflict = null;
+        setState({ status: 'error', conflict: null, errorMessage: 'Server snapshot no longer exists' });
         return;
       }
+      const payload = accountSnapshot(getData());
+      if (row.revision !== pending.revision || payloadHash(payload) !== pending.localHash) {
+        showConflict(user.id, row, true);
+        return;
+      }
+      if (choice === 'server') {
+        if (!applyDownload(user.id, row)) throw new Error('invalid server payload');
+      } else {
+        const ok = await upload(supabase, user.id, row.revision, payload);
+        if (currentUser?.id !== user.id) return;
+        if (!ok) {
+          await refreshConflict(supabase, user.id);
+          return;
+        }
+      }
+      pendingConflict = null;
+      setState({ status: 'idle', conflict: null });
+    } catch (error) {
+      syncError(user.id, error);
     }
-    pendingServerPayload = null;
-    setState({ status: 'idle', conflict: null });
-  } catch (error) {
-    setState({
-      status: 'error',
-      errorMessage: error instanceof Error ? error.message : String(error),
-    });
-  }
+  });
 }
 
 function scheduleUpload() {
-  if (!currentUser || !initialSyncDone || state.status === 'conflict') return;
+  if (!currentUser || state.status === 'conflict' || state.status === 'vaultPending') return;
   const meta = loadMeta(currentUser.id);
-  if (meta && localHash() === meta.syncedHash) return; // 同期済み内容（ダウンロード反映等）
+  if (meta && localHash() === meta.syncedHash) return;
   if (meta) saveMeta({ ...meta, localUpdatedAt: new Date().toISOString() });
+  if (syncInFlight) {
+    syncAgain = true;
+    return;
+  }
   window.clearTimeout(uploadTimer);
   uploadTimer = window.setTimeout(() => void syncNow(), UPLOAD_DEBOUNCE_MS);
 }
@@ -409,9 +441,11 @@ export function initializeSync() {
   const supabase = getClient();
   if (!supabase) return;
 
-  // 自動ログインが無効なら、保存済みセッションを破棄して未ログインで開始する。
   if (!autoLoginEnabled()) void supabase.auth.signOut();
   subscribeDataChanges(scheduleUpload);
+  subscribeVaultSync(() => {
+    if (state.status === 'vaultPending' && vaultReadyForAccountSync()) void syncNow();
+  });
   window.addEventListener('online', () => void syncNow());
 
   supabase.auth.onAuthStateChange((_event, session) => {
@@ -419,14 +453,14 @@ export function initializeSync() {
     const changed = user?.id !== currentUser?.id;
     currentUser = user;
     if (!user) {
-      initialSyncDone = false;
-      pendingServerPayload = null;
+      pendingConflict = null;
       setState({ status: 'signedOut', email: null, conflict: null, errorMessage: null });
       return;
     }
     setState({ email: user.email ?? null, lastSyncedAt: loadMeta(user.id)?.lastSyncedAt ?? null });
     if (changed) {
-      initialSyncDone = false;
+      pendingConflict = null;
+      setState({ status: 'syncing', conflict: null, errorMessage: null });
       void syncNow();
     }
   });

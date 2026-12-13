@@ -1,7 +1,9 @@
 // アカウント同期の判定ロジック（src/data/syncLogic.ts）の単体テスト。
 // 実行: node tests/sync.test.mjs
 import assert from 'node:assert/strict';
-import { decideSyncAction, hashString, isEmptyData } from '../src/data/syncLogic.ts';
+import { accountSnapshot, decideSyncAction, hashString, isEmptyData } from '../src/data/syncLogic.ts';
+import { readBackup } from '../src/data/logic.ts';
+import { emptyData } from '../src/types.ts';
 
 let passed = 0;
 function check(name, fn) {
@@ -95,6 +97,28 @@ check('hashString は決定的で内容により変わる', () => {
   assert.equal(hashString('lattice'), hashString('lattice'));
   assert.notEqual(hashString('lattice'), hashString('lattice2'));
   assert.notEqual(hashString(''), hashString('a'));
+});
+
+check('旧 Vault プロファイルの移行で同期停止フラグを除去し、受領記録を保持する', () => {
+  const legacy = emptyData();
+  legacy.settings.vaultLocalOnly = true;
+  legacy.settings.vaultTaskReceipts = ['local receipt'];
+  const migrated = readBackup(legacy);
+  assert.equal('vaultLocalOnly' in migrated.settings, false);
+  assert.deepEqual(migrated.settings.vaultTaskReceipts, ['local receipt']);
+});
+
+check('アカウント同期にはメモとタスクを含め、Vault の端末内メタデータを除く', () => {
+  const local = emptyData();
+  local.documents.push({ id: 'vault-note' });
+  local.tasks.push({ id: 'muse-task' });
+  local.settings.vaultLocalOnly = true;
+  local.settings.vaultTaskReceipts = ['local receipt'];
+  const payload = accountSnapshot(local);
+  assert.deepEqual(payload.documents, local.documents);
+  assert.deepEqual(payload.tasks, local.tasks);
+  assert.deepEqual(payload.settings, { theme: 'light', language: 'ja' });
+  assert.deepEqual(local.settings.vaultTaskReceipts, ['local receipt']);
 });
 
 console.log(`\n${passed} tests passed`);

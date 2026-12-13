@@ -18,6 +18,7 @@ import {
   Tag,
   Task,
   TaskStatus,
+  UNCLASSIFIED_PROJECT_ID,
   emptyData,
 } from '../types';
 import { t } from '../i18n';
@@ -123,7 +124,8 @@ export function useSaveError(): boolean {
   return useSyncExternalStore(subscribe, () => saveError);
 }
 
-export function waitForSave(): Promise<boolean> {
+export function waitForSave(retry = false): Promise<boolean> {
+  if (desktop && retry && saveError) return saveDesktopData();
   return pendingSave ?? Promise.resolve(!saveError);
 }
 
@@ -161,7 +163,11 @@ function emit() {
  */
 export function replaceDataFromSync(payload: unknown): boolean {
   try {
-    data = readBackup(payload as Parameters<typeof readBackup>[0]);
+    const downloaded = readBackup(payload as Parameters<typeof readBackup>[0]);
+    const receipts = data.settings.vaultTaskReceipts;
+    if (receipts) downloaded.settings.vaultTaskReceipts = receipts;
+    else delete downloaded.settings.vaultTaskReceipts;
+    data = downloaded;
     emit();
     return true;
   } catch {
@@ -321,38 +327,58 @@ export interface NewTaskInput {
   priority?: Priority;
   startDate?: string | null;
   dueDate?: string | null;
+  description?: string;
+}
+
+function insertTask(d: AppData, input: NewTaskInput, id: Id): boolean {
+  const projectStatuses = d.statuses
+    .filter((s) => s.projectId === input.projectId)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const statusId = input.statusId ?? projectStatuses[0]?.id;
+  if (!statusId) return false;
+  const siblings = d.tasks.filter(
+    (t) => t.projectId === input.projectId && t.parentId === input.parentId,
+  );
+  d.tasks.push({
+    id,
+    projectId: input.projectId,
+    parentId: input.parentId,
+    title: input.title,
+    description: input.description ?? '',
+    statusId,
+    priority: input.priority ?? 'medium',
+    startDate: input.startDate ?? null,
+    dueDate: input.dueDate ?? null,
+    progress: 0,
+    estimateHours: null,
+    tagIds: [],
+    sortOrder: siblings.length,
+    createdAt: now(),
+    updatedAt: now(),
+  });
+  return true;
 }
 
 export function createTask(input: NewTaskInput): Id {
   const id = uid();
-  update((d) => {
-    const projectStatuses = d.statuses
-      .filter((s) => s.projectId === input.projectId)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-    const statusId = input.statusId ?? projectStatuses[0]?.id;
-    if (!statusId) return;
-    const siblings = d.tasks.filter(
-      (t) => t.projectId === input.projectId && t.parentId === input.parentId,
-    );
-    d.tasks.push({
-      id,
-      projectId: input.projectId,
-      parentId: input.parentId,
-      title: input.title,
-      description: '',
-      statusId,
-      priority: input.priority ?? 'medium',
-      startDate: input.startDate ?? null,
-      dueDate: input.dueDate ?? null,
-      progress: 0,
-      estimateHours: null,
-      tagIds: [],
-      sortOrder: siblings.length,
-      createdAt: now(),
-      updatedAt: now(),
-    });
-  });
+  update((draft) => { insertTask(draft, input, id); });
   return id;
+}
+
+/** 依頼の受領記録とタスクを、同じ SQLite スナップショットに保存する。 */
+export function importVaultTask(input: NewTaskInput, receipt: string) {
+  if (data.settings.vaultTaskReceipts?.includes(receipt)) return false;
+  update((draft) => {
+    if (input.projectId === UNCLASSIFIED_PROJECT_ID && !draft.statuses.some((s) => s.projectId === input.projectId)) {
+      draft.statuses.push(...DEFAULT_STATUSES.map((status, sortOrder) => ({
+        id: `${UNCLASSIFIED_PROJECT_ID}:${sortOrder}`, projectId: input.projectId,
+        name: t(draft.settings.language, status.nameKey), color: status.color, isDone: status.isDone, sortOrder,
+      })));
+    }
+    if (!insertTask(draft, input, uid())) throw new Error('No status available for the task');
+    draft.settings.vaultTaskReceipts = [...(draft.settings.vaultTaskReceipts ?? []), receipt];
+  });
+  return true;
 }
 
 /**
@@ -626,6 +652,29 @@ export function updateDocument(id: Id, patch: Partial<AppDocument>) {
   });
 }
 
+export function putVaultNote(
+  note: Pick<AppDocument, 'title' | 'body'> & { folderName: string; format?: DocumentFormat },
+  id: Id, updateFolder: boolean,
+): AppDocument {
+  update((draft) => {
+    const existing = draft.documents.find((doc) => doc.id === id);
+    let folderId = existing?.folderId ?? null;
+    if (!existing || updateFolder) {
+      let folder = draft.folders.find((item) => item.name === note.folderName);
+      if (!folder && note.folderName) {
+        folder = { id: uid(), name: note.folderName, sortOrder: draft.folders.length };
+        draft.folders.push(folder);
+      }
+      folderId = folder?.id ?? null;
+    }
+    const timestamp = now();
+    const fields = { title: note.title, body: note.body, folderId, updatedAt: timestamp };
+    if (existing) Object.assign(existing, fields, note.format ? { format: note.format } : {});
+    else draft.documents.push({ id, ...fields, format: note.format ?? 'markdown', createdAt: timestamp });
+  });
+  return data.documents.find((doc) => doc.id === id)!;
+}
+
 export function deleteDocument(id: Id) {
   update((d) => {
     d.documents = d.documents.filter((doc) => doc.id !== id);
@@ -742,7 +791,13 @@ export function exportJson(): string {
 /** JSON バックアップから復元する。形式が不正なら false。 */
 export function importJson(json: string): boolean {
   try {
-    data = readBackup(JSON.parse(json));
+    const restored = readBackup(JSON.parse(json));
+    if (data.settings.vaultTaskReceipts) {
+      restored.settings.vaultTaskReceipts = [...new Set([
+        ...data.settings.vaultTaskReceipts, ...(restored.settings.vaultTaskReceipts ?? []),
+      ])];
+    }
+    data = restored;
     emit();
     return true;
   } catch {

@@ -20,6 +20,7 @@ export default function SyncConflictDialog({ lang }: Props) {
       <div className="dialog" role="alertdialog" aria-modal="true" aria-label={t(lang, 'syncConflictTitle')}>
         <h3>{t(lang, 'syncConflictTitle')}</h3>
         <p>{t(lang, 'syncConflictNote')}</p>
+        {conflict.changedSinceReview && <p role="status">{t(lang, 'syncConflictUpdated')}</p>}
         <div className="conflict-options">
           <section className="panel">
             <h4>{t(lang, 'syncServerData')}</h4>
@@ -28,7 +29,7 @@ export default function SyncConflictDialog({ lang }: Props) {
               <br />
               {tf(lang, 'syncTaskCount', { count: conflict.serverTaskCount })}
             </p>
-            <button onClick={() => void resolveConflict('server')}>
+            <button disabled={sync.status === 'syncing'} onClick={() => void resolveConflict('server')}>
               {t(lang, 'useServerData')}
             </button>
           </section>
@@ -39,7 +40,7 @@ export default function SyncConflictDialog({ lang }: Props) {
               <br />
               {tf(lang, 'syncTaskCount', { count: conflict.localTaskCount })}
             </p>
-            <button onClick={() => void resolveConflict('local')}>
+            <button disabled={sync.status === 'syncing'} onClick={() => void resolveConflict('local')}>
               {t(lang, 'useLocalData')}
             </button>
           </section>

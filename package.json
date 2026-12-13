@@ -24,7 +24,7 @@
     "dev": "vite",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node tests/markdown.test.mjs && node tests/logic.test.mjs && node tests/sync.test.mjs"
+    "test": "node tests/markdown.test.mjs && node tests/logic.test.mjs && node tests/sync.test.mjs && node --test tests/vault.test.mjs"
   },
   "type": "module",
   "version": "0.1.5"

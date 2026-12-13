@@ -55,7 +55,9 @@ export default function AccountSettings({ lang }: Props) {
   };
 
   const statusLabel =
-    sync.status === 'syncing'
+    sync.status === 'vaultPending'
+      ? t(lang, 'syncWaitingForVault')
+      : sync.status === 'syncing'
       ? t(lang, 'syncing')
       : sync.status === 'error'
         ? t(lang, 'syncError')

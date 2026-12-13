@@ -1,5 +1,13 @@
 // アカウント同期の判定ロジック（ブラウザ・Supabase非依存の純粋関数）。
 // ローカルとサーバーのどちらを採用するか、競合かどうかをここで決める。
+import type { AppData } from '../types';
+
+/** 端末内の Vault 受領記録はアカウント同期のペイロードと比較対象から除く。 */
+export function accountSnapshot(data: AppData): AppData {
+  const { vaultTaskReceipts: _receipts, vaultLocalOnly: _legacyLocalOnly, ...settings } =
+    data.settings as AppData['settings'] & { vaultLocalOnly?: boolean };
+  return { ...data, settings };
+}
 
 export interface SyncMeta {
   userId: string;

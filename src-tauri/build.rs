@@ -2,6 +2,10 @@ fn main() {
     let manifest = tauri_build::AppManifest::new().commands(&[
         "load_snapshot",
         "save_snapshot",
+        "vault_pick",
+        "vault_watch",
+        "vault_scan",
+        "vault_write",
         "notification_permission",
         "show_reminder_notification",
         "take_reminder_activations",
