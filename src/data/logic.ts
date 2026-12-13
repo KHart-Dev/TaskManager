@@ -146,6 +146,11 @@ export function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'
     }));
   const settings = { ...snapshot.settings };
   if (typeof settings.autoReschedule !== 'boolean') settings.autoReschedule = true;
+  if (settings.vaultTaskReceipts !== undefined) {
+    settings.vaultTaskReceipts = Array.isArray(settings.vaultTaskReceipts)
+      ? settings.vaultTaskReceipts.filter((receipt) => typeof receipt === 'string')
+      : [];
+  }
   const { tags, tasks } = scopeTagsToProjects(snapshot.tags, snapshot.tasks, savedViews);
   const migrated: AppData = { ...snapshot, version: 2, reminders, savedViews, attachments, settings, tags, tasks };
   acknowledgeCompletedTaskReminders(migrated);

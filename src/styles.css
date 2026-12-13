@@ -2658,42 +2658,6 @@ button:active:not(:disabled) {
   opacity: 0.55;
   cursor: default;
 }
-++ b/src/types.ts
-  /** 情報・アイデアハブのドキュメントを貼った場合の参照（内容は常に最新を表示） */
-  documentId?: Id;
-++ b/src/uiState.ts
-  selectedDocumentId: Id | null;
-++ b/src/views/DocsHub.tsx
-  updateProject,
-  selectedDocId: Id | null;
-  onSelectDoc: (id: Id | null) => void;
-export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc }: Props) {
-  const setSelectedDocId = onSelectDoc;
-              <select
-                value=""
-                title={lang === 'ja' ? 'プロジェクトの見出しに付箋として貼る' : 'Pin to a project header'}
-                onChange={(e) => {
-                  const project = data.projects.find((pr) => pr.id === e.target.value);
-                  if (!project) return;
-                  if ((project.notes ?? []).some((n) => n.documentId === doc.id)) {
-                    window.alert(lang === 'ja' ? 'すでに貼られています' : 'Already pinned');
-                    return;
-                  }
-                  updateProject(project.id, {
-                    notes: [
-                      ...(project.notes ?? []),
-                      { id: `note-${Date.now()}`, text: '', createdAt: new Date().toISOString(), documentId: doc.id },
-                    ],
-                  });
-                  window.alert(lang === 'ja' ? `「${project.name}」に付箋として貼りました` : `Pinned to ${project.name}`);
-                }}
-              >
-                <option value="">{lang === 'ja' ? '📌 プロジェクトに貼る' : '📌 Pin to project'}</option>
-                {data.projects.map((pr) => (
-                  <option key={pr.id} value={pr.id}>{pr.name}</option>
-                ))}
-              </select>
-
 /* Obsidian連携 */
 .obsidian-actions {
   flex-wrap: wrap;
@@ -2716,4 +2680,55 @@ export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc
 .obsidian-import:hover {
   transform: translateY(-1px);
   border-color: var(--accent);
+}
+
+.vault-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.vault-status button {
+  text-align: left;
+}
+
+.vault-path,
+.vault-conflict {
+  overflow-wrap: anywhere;
+}
+
+.vault-error {
+  white-space: pre-line;
+}
+
+.vault-conflict {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 8px;
+  animation: lattice-fade var(--dur) var(--ease-out-quint);
+}
+
+.vault-conflict details {
+  margin-bottom: 8px;
+}
+
+.vault-versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.vault-versions pre {
+  max-height: 14em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-conflict { animation: none; }
 }

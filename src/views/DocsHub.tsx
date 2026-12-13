@@ -112,7 +112,7 @@ export default function DocsHub({ data, onSelectTask, selectedDocId, onSelectDoc
               hidden
               onChange={async (e) => {
                 if (!e.target.files || e.target.files.length === 0) return;
-                const result = await importFromVault(data, e.target.files);
+                const result = await importFromVault(e.target.files);
                 window.alert(
                   lang === 'ja'
                     ? `取り込み完了：新規 ${result.created}件、更新 ${result.updated}件`

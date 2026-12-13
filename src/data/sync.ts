@@ -28,6 +28,7 @@ export function setAutoLogin(enabled: boolean) {
 const UPLOAD_DEBOUNCE_MS = 2000;
 
 export type SyncStatus =
+  | 'localOnly'
   | 'unconfigured' // 環境変数未設定
   | 'signedOut'
   | 'syncing'
@@ -76,6 +77,12 @@ const listeners = new Set<() => void>();
 function setState(patch: Partial<SyncState>) {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
+}
+
+function localOnly(): boolean {
+  if (!getData().settings.vaultLocalOnly) return false;
+  if (state.status !== 'localOnly') setState({ status: 'localOnly', conflict: null, errorMessage: null });
+  return true;
 }
 
 export function useSyncState(): SyncState {
@@ -208,6 +215,7 @@ async function upload(
   expectedRevision: number | null,
 ): Promise<boolean> {
   await waitForSave();
+  if (localOnly()) return false;
   const payload = getData();
   const nextRevision = (expectedRevision ?? 0) + 1;
   if (expectedRevision === null) {
@@ -256,11 +264,12 @@ function applyDownload(userId: string, row: SnapshotRow): boolean {
 async function runSync(): Promise<void> {
   const supabase = getClient();
   const user = currentUser;
-  if (!supabase || !user) return;
+  if (localOnly() || !supabase || !user) return;
   setState({ status: 'syncing', errorMessage: null });
   try {
     const meta = loadMeta(user.id);
     const row = await fetchServer(supabase, user.id);
+    if (localOnly()) return;
     const serverInfo: ServerSnapshotInfo | null = row
       ? {
           revision: row.revision,
@@ -296,6 +305,7 @@ async function runSync(): Promise<void> {
       setState({ status: 'idle', conflict: null });
     } else if (action === 'upload') {
       const ok = await upload(supabase, user.id, row ? row.revision : null);
+      if (localOnly()) return;
       if (!ok) {
         // アップロード直前に他端末が更新した。最新を取り直して競合として提示する。
         await presentConflict(supabase, user.id);
@@ -317,6 +327,7 @@ async function runSync(): Promise<void> {
     }
     initialSyncDone = true;
   } catch (error) {
+    if (localOnly()) return;
     // オフライン・通信エラー時はローカル保存を継続し、エラー表示のみ行う。
     setState({
       status: 'error',
@@ -327,6 +338,7 @@ async function runSync(): Promise<void> {
 
 async function presentConflict(supabase: SupabaseClient, userId: string): Promise<void> {
   const row = await fetchServer(supabase, userId);
+  if (localOnly()) return;
   if (!row) {
     setState({ status: 'idle', conflict: null });
     return;
@@ -353,7 +365,7 @@ async function presentConflict(supabase: SupabaseClient, userId: string): Promis
 
 /** 手動同期・起動時・ログイン時・オンライン復帰時に呼ぶ。多重実行は直列化する。 */
 export function syncNow(): Promise<void> {
-  if (!syncConfigured || !currentUser) return Promise.resolve();
+  if (localOnly() || !syncConfigured || !currentUser) return Promise.resolve();
   if (state.status === 'conflict') return Promise.resolve();
   syncInFlight ??= runSync().finally(() => {
     syncInFlight = null;
@@ -366,7 +378,7 @@ export async function resolveConflict(choice: 'server' | 'local'): Promise<void>
   const supabase = getClient();
   const user = currentUser;
   const pending = pendingServerPayload;
-  if (!supabase || !user || !pending) return;
+  if (localOnly() || !supabase || !user || !pending) return;
   setState({ status: 'syncing', errorMessage: null });
   try {
     if (choice === 'server') {
@@ -378,6 +390,7 @@ export async function resolveConflict(choice: 'server' | 'local'): Promise<void>
       if (!applyDownload(user.id, row)) throw new Error('invalid server payload');
     } else {
       const ok = await upload(supabase, user.id, pending.info.revision);
+      if (localOnly()) return;
       if (!ok) {
         await presentConflict(supabase, user.id);
         return;
@@ -386,6 +399,7 @@ export async function resolveConflict(choice: 'server' | 'local'): Promise<void>
     pendingServerPayload = null;
     setState({ status: 'idle', conflict: null });
   } catch (error) {
+    if (localOnly()) return;
     setState({
       status: 'error',
       errorMessage: error instanceof Error ? error.message : String(error),
@@ -394,6 +408,7 @@ export async function resolveConflict(choice: 'server' | 'local'): Promise<void>
 }
 
 function scheduleUpload() {
+  if (localOnly()) return;
   if (!currentUser || !initialSyncDone || state.status === 'conflict') return;
   const meta = loadMeta(currentUser.id);
   if (meta && localHash() === meta.syncedHash) return; // 同期済み内容（ダウンロード反映等）
@@ -404,7 +419,7 @@ function scheduleUpload() {
 
 /** アプリ起動時に一度だけ呼ぶ。未設定時は何もしない。 */
 export function initializeSync() {
-  if (initialized || !syncConfigured) return;
+  if (initialized || localOnly() || !syncConfigured) return;
   initialized = true;
   const supabase = getClient();
   if (!supabase) return;
@@ -418,6 +433,7 @@ export function initializeSync() {
     const user = session?.user ?? null;
     const changed = user?.id !== currentUser?.id;
     currentUser = user;
+    if (localOnly()) return;
     if (!user) {
       initialSyncDone = false;
       pendingServerPayload = null;

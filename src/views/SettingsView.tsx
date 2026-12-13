@@ -7,6 +7,7 @@ import { notificationPermission } from '../data/notifications';
 import AccountSettings from '../components/AccountSettings';
 import UpdateSettings from '../components/UpdateSettings';
 import Icon from '../components/Icon';
+import VaultSettings from '../components/VaultSettings';
 
 interface Props {
   data: AppData;
@@ -60,6 +61,8 @@ export default function SettingsView({ data }: Props) {
       <AccountSettings lang={lang} />
 
       <UpdateSettings lang={lang} />
+
+      <VaultSettings lang={lang} />
 
       <section className="panel">
         <h3 className="section-heading"><Icon name="settings" />{t(lang, 'settings')}</h3>

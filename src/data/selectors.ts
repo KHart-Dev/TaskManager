@@ -1,4 +1,5 @@
 import type { AppData, Id, Priority, Task, TaskStatus } from '../types';
+import { UNCLASSIFIED_PROJECT_ID } from '../types';
 import type { Scope, UiState } from '../uiState';
 
 export const PRIORITY_ORDER: Record<Priority, number> = {
@@ -47,7 +48,7 @@ export function scopedTasks(data: AppData, scope: Scope): Task[] {
     }
     case 'inbox':
       // インボックス：期限未設定かつ未完了のタスク
-      return data.tasks.filter((t) => !t.dueDate && !isTaskDone(data, t));
+      return data.tasks.filter((t) => (t.projectId === UNCLASSIFIED_PROJECT_ID || !t.dueDate) && !isTaskDone(data, t));
     case 'myTasks':
     case 'home':
     case 'all':

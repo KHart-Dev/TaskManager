@@ -28,6 +28,7 @@ import GanttView from './views/GanttView';
 import CalendarView from './views/CalendarView';
 import DocsHub from './views/DocsHub';
 import SettingsView from './views/SettingsView';
+import { VaultStatus } from './components/VaultSettings';
 
 export default function App() {
   const data = useData();
@@ -298,6 +299,7 @@ export default function App() {
           onToggleNotifications={() => setShowNotifications((visible) => !visible)}
           onOpenReminder={openReminderTask} notificationFailure={notificationFailure}
           onToggleSidebar={() => setDrawerOpen((v) => !v)} onOpenHelp={() => setShowHelp(true)} />
+        <VaultStatus lang={lang} onOpen={() => setUi({ view: 'settings', selectedTaskId: null })} />
         {saveError && (
           <p className="error-box" role="alert">
             {t(lang, 'saveErrorBanner')}

@@ -2,6 +2,8 @@
 
 ## 現在の担当範囲
 
+- Codex：`feature/codex-muse-vault-sync` で Vault の双方向自動同期、Muse タスク依頼、同期設定・ステータスを担当。対象は `src/obsidian.ts`、Vault 同期モジュール、共通ストア、設定画面、Tauri の Vault コマンド。
+
 - Muse：Web 版の実装・改善、UI/UX 設計、設計ドキュメント管理、コードレビュー。
 - Codex：H-001・H-002 は完了。PR #7 のレビューとマージを確認済み。Issue #8 の通知データ保守は `feature/codex-toast-retention` で担当。
 - Codex：カンバン操作とタスク詳細の幅調整は `feature/codex-task-card-controls` で担当。Windows の WebView2 で HTML5 のカードドラッグを使うため、Tauri のネイティブドロップハンドラーを無効化する。添付はファイル選択で行う。
@@ -9,6 +11,14 @@
 同一ファイルや同一機能を両者が同時に編集しない。担当範囲を変更したら本ファイルへ記録する。
 
 ## Codex への引き継ぎ事項
+
+### Lattice × Muse の Vault 自動同期
+
+- デスクトップ版の設定で `Lattice/` を含む Vault を選び、自動同期をオンにする。既定はオフ。Vault を有効にしたスナップショットは、同期をオフにしても端末内に保持する。
+- Muse は `Lattice/アイデアハブ/` 以下に Markdown を置く。Lattice は `lattice_id` で対応付け、ID がないファイルには取り込み後に追記する。対応済みのファイルは、Lattice でタイトルやフォルダを変更しても既存のパスを使う。片側で削除したファイルや文書の削除は他方へ伝播しない。
+- `Lattice/inbox/` 直下に依頼ごとの Markdown を置く。frontmatter に `type: task-request`、`project`、`status`、`priority`、`due` を指定し、本文の最初の行にタスク名を書く。続く本文は説明として取り込む。`priority: normal` は中に対応する。未登録プロジェクトの依頼はインボックスの未分類タスクになる。
+- 受領記録はタスクと同じ SQLite スナップショットに保存し、その後に元の依頼へ `imported: true` を追記する。Muse が同じファイルを次回依頼に使うときは新しい依頼内容で置き換える。
+- 競合の比較と採用操作は設定画面にある。前回同期時点がなく、同じ ID の本文が異なる場合も確認を求める。自動同期と手動入出力は同じ Markdown の変換処理を使う。
 
 ### H-001：Windows デスクトップアプリ化（Tauri 2）
 
