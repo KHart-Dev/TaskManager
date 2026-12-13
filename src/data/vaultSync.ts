@@ -6,7 +6,7 @@ import {
   documentToMarkdown, INBOX, noteWithExistingMetadata, NOTES, parseNote, parseTaskRequest,
   safeName, setFrontmatterField, taskRequestTarget, TASKS, tasksToMarkdown,
 } from '../vaultMarkdown';
-import { getData, importVaultTask, putVaultNote, subscribeDataChanges, updateSettings, waitForSave } from './store';
+import { getData, importVaultTask, putVaultNote, subscribeDataChanges, waitForSave } from './store';
 import { decideVaultNote, type Fingerprint, type NoteBaseline } from './vaultDecision';
 
 interface VaultFile {
@@ -21,7 +21,7 @@ interface VaultConflict {
   path: string;
   localTitle: string;
   localBody: string;
-  localUpdatedAt: string;
+  localUpdatedAt: string | null;
   vaultTitle: string;
   vaultBody: string;
   vaultUpdatedAt: number;
@@ -61,7 +61,7 @@ let baselines = new Map<string, NoteBaseline>();
 let listening = false;
 let watching = false;
 let watchError: string | null = null;
-let configuring = false;
+let configuration: Promise<void> | undefined;
 let timer: number | undefined;
 let running: Promise<void> | undefined;
 let rerun = false;
@@ -71,11 +71,13 @@ function setState(patch: Partial<VaultState>) {
   listeners.forEach((listener) => listener());
 }
 
+export function subscribeVaultSync(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function useVaultSync() {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, () => state);
+  return useSyncExternalStore(subscribeVaultSync, () => state);
 }
 
 function normalizePath(path: string) {
@@ -159,10 +161,10 @@ async function reconcileNotes(root: string, files: VaultFile[], errors: string[]
         && folder === note.folderName && doc.format === (note.format ?? doc.format);
       // Retain the Vault copy when a document was deleted in Lattice.
       if (!doc && baseline?.file.hash === fingerprint.hash) continue;
-      let action = doc ? decideVaultNote(localHash, fingerprint, sameContent, baseline) : 'import';
-      if (action === 'conflict' && doc) {
+      let action = doc ? decideVaultNote(localHash, fingerprint, sameContent, baseline) : baseline ? 'conflict' : 'import';
+      if (action === 'conflict') {
         const conflict = {
-          id, path: file.path, localTitle: doc.title, localBody: doc.body, localUpdatedAt: doc.updatedAt,
+          id, path: file.path, localTitle: doc?.title ?? '', localBody: doc?.body ?? '', localUpdatedAt: doc?.updatedAt ?? null,
           vaultTitle: note.title, vaultBody: note.body, vaultUpdatedAt: fingerprint.modifiedAt,
           localHash, fileHash: fingerprint.hash,
         };
@@ -171,6 +173,10 @@ async function reconcileNotes(root: string, files: VaultFile[], errors: string[]
         if (resolution?.conflict.path !== file.path || resolution.conflict.localHash !== localHash
             || resolution.conflict.fileHash !== fingerprint.hash) {
           conflicts.push(conflict);
+          continue;
+        }
+        if (!doc && resolution.choice === 'local') {
+          record(root, id, { path: file.path, localHash, file: fingerprint });
           continue;
         }
         action = resolution.choice === 'local' ? 'export' : 'import';
@@ -305,27 +311,47 @@ async function reconcile(root: string) {
   });
 }
 
+function reconcileNow() {
+  if (running) return running;
+  window.clearTimeout(timer);
+  timer = undefined;
+  setState({ busy: true });
+  running = reconcile(state.root).catch((error: unknown) => {
+    setState({ error: String(error) });
+  }).finally(() => {
+    running = undefined;
+    setState({ busy: Boolean(configuration) });
+    if (rerun) {
+      rerun = false;
+      schedule();
+    }
+  });
+  return running;
+}
+
+export function vaultReadyForAccountSync() {
+  return !configuration && (!state.enabled || (watching && !state.error && !state.conflicts.length));
+}
+
+/** 通知のデバウンス中にアカウント同期が始まっても、先に Vault の変更を確認する。 */
+export async function prepareVaultForAccountSync(): Promise<boolean> {
+  await configuration;
+  if (state.enabled && watching) {
+    await running;
+    if (configuration) return prepareVaultForAccountSync();
+    if (state.enabled && watching) await reconcileNow();
+  }
+  return vaultReadyForAccountSync();
+}
+
 function schedule(delay = 400) {
-  if (!state.enabled || !watching || configuring) return;
+  if (!state.enabled || !watching || configuration) return;
   if (running) {
     rerun = true;
     return;
   }
   window.clearTimeout(timer);
-  timer = window.setTimeout(() => {
-    timer = undefined;
-    setState({ busy: true });
-    running = reconcile(state.root).catch((error: unknown) => {
-      setState({ error: String(error) });
-    }).finally(() => {
-      running = undefined;
-      setState({ busy: configuring });
-      if (rerun) {
-        rerun = false;
-        schedule();
-      }
-    });
-  }, delay);
+  timer = window.setTimeout(() => void reconcileNow(), delay);
 }
 
 async function startWatcher() {
@@ -348,20 +374,10 @@ async function startWatcher() {
   baselines = loadBaselines(state.root);
   await invoke('vault_watch', { root: state.root });
   watching = true;
-  if (!getData().settings.vaultLocalOnly) updateSettings({ vaultLocalOnly: true });
-  try {
-    await requireSave();
-  } catch (error) {
-    watching = false;
-    await invoke('vault_watch', { root: null });
-    throw error;
-  }
   watchError = null;
 }
 
-async function configure(preferences: VaultPreferences, persist: boolean) {
-  if (configuring) return;
-  configuring = true;
+async function configureSession(preferences: VaultPreferences, persist: boolean) {
   setState({ busy: true });
   window.clearTimeout(timer);
   try {
@@ -384,11 +400,16 @@ async function configure(preferences: VaultPreferences, persist: boolean) {
     if (state.enabled) await startWatcher();
   } catch (error) {
     setState({ error: String(error) });
-  } finally {
-    configuring = false;
+  }
+}
+
+function configure(preferences: VaultPreferences, persist: boolean) {
+  configuration ??= Promise.resolve().then(() => configureSession(preferences, persist)).finally(() => {
+    configuration = undefined;
     setState({ busy: false });
     schedule(0);
-  }
+  });
+  return configuration;
 }
 
 export async function initializeVaultSync() {

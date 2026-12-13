@@ -163,7 +163,11 @@ function emit() {
  */
 export function replaceDataFromSync(payload: unknown): boolean {
   try {
-    data = readBackup(payload as Parameters<typeof readBackup>[0]);
+    const downloaded = readBackup(payload as Parameters<typeof readBackup>[0]);
+    const receipts = data.settings.vaultTaskReceipts;
+    if (receipts) downloaded.settings.vaultTaskReceipts = receipts;
+    else delete downloaded.settings.vaultTaskReceipts;
+    data = downloaded;
     emit();
     return true;
   } catch {
@@ -788,7 +792,6 @@ export function exportJson(): string {
 export function importJson(json: string): boolean {
   try {
     const restored = readBackup(JSON.parse(json));
-    if (data.settings.vaultLocalOnly) restored.settings.vaultLocalOnly = true;
     if (data.settings.vaultTaskReceipts) {
       restored.settings.vaultTaskReceipts = [...new Set([
         ...data.settings.vaultTaskReceipts, ...(restored.settings.vaultTaskReceipts ?? []),

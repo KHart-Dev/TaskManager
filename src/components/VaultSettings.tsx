@@ -8,7 +8,8 @@ function labels(lang: Language) {
   return lang === 'ja' ? {
     heading: 'Vault 同期', pick: 'Vault フォルダを選択', unset: 'フォルダ未設定', enabled: '自動同期',
     windows: '自動同期はデスクトップ版で利用できます。',
-    privateData: '有効にすると、このデータはこの端末内に保存され、アカウント同期が停止します。',
+    accountSync: 'アカウント同期と併用できます。Vault から取り込んだメモとタスクは、ログイン中のアカウントでも同期されます。',
+    deleted: 'Lattice 側で削除済み',
     off: 'オフ', busy: '同期中', active: 'オン', never: '同期履歴なし', last: '最終同期',
     conflicts: '競合', failed: '要確認', retry: '再同期', local: 'Lattice を採用', vault: 'Vault を採用',
     compare: '変更内容を比較', requests: 'タスク依頼', imported: '件取り込み', errors: '件失敗',
@@ -16,7 +17,8 @@ function labels(lang: Language) {
   } : {
     heading: 'Vault sync', pick: 'Choose Vault folder', unset: 'No folder selected', enabled: 'Automatic sync',
     windows: 'Automatic sync is available in the desktop app.',
-    privateData: 'Enabling Vault sync keeps this data on this device and pauses account sync.',
+    accountSync: 'Works with account sync. Imported notes and tasks also sync through your signed-in account.',
+    deleted: 'Deleted in Lattice',
     off: 'Off', busy: 'Syncing', active: 'On', never: 'Never synced', last: 'Last sync',
     conflicts: 'Conflicts', failed: 'Needs attention', retry: 'Sync again', local: 'Keep Lattice', vault: 'Keep Vault',
     compare: 'Compare changes', requests: 'Task requests', imported: ' imported', errors: ' failed',
@@ -71,7 +73,7 @@ export default function VaultSettings({ lang }: { lang: Language }) {
               onChange={(event) => setVaultEnabled(event.target.checked)} />
             {copy.enabled}
           </label>
-          <p className="muted small">{copy.privateData}</p>
+          <p className="muted small">{copy.accountSync}</p>
           <div className="inline-form">
             <span role="status">{statusText(sync, lang)}</span>
             {sync.enabled && <button type="button" disabled={sync.busy} onClick={retryVaultSync}>{copy.retry}</button>}
@@ -83,7 +85,10 @@ export default function VaultSettings({ lang }: { lang: Language }) {
               <details>
                 <summary>{copy.compare}</summary>
                 <div className="vault-versions">
-                  <div><strong>Lattice · {time(conflict.localUpdatedAt)}</strong><pre>{conflict.localTitle}{'\n\n'}{conflict.localBody}</pre></div>
+                  <div>
+                    <strong>Lattice{conflict.localUpdatedAt ? ` · ${time(conflict.localUpdatedAt)}` : ''}</strong>
+                    <pre>{conflict.localUpdatedAt ? `${conflict.localTitle}\n\n${conflict.localBody}` : copy.deleted}</pre>
+                  </div>
                   <div><strong>Vault · {time(conflict.vaultUpdatedAt)}</strong><pre>{conflict.vaultTitle}{'\n\n'}{conflict.vaultBody}</pre></div>
                 </div>
               </details>

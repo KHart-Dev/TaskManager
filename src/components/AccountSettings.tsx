@@ -29,17 +29,6 @@ export default function AccountSettings({ lang }: Props) {
   const [message, setMessage] = useState('');
   const [autoLogin, setAutoLoginState] = useState(autoLoginEnabled);
 
-  if (sync.status === 'localOnly') {
-    return (
-      <section className="panel account-panel">
-        <h3 className="section-heading"><Icon name="account_circle" size={22} />{t(lang, 'account')}</h3>
-        <p className="muted">{lang === 'ja'
-          ? 'Vault と連携したデータはこの端末に保存され、アカウント同期は停止しています。'
-          : 'Vault-linked data is stored on this device. Account sync is paused.'}</p>
-      </section>
-    );
-  }
-
   if (sync.status === 'unconfigured') {
     return (
       <section className="panel account-panel">
@@ -66,7 +55,9 @@ export default function AccountSettings({ lang }: Props) {
   };
 
   const statusLabel =
-    sync.status === 'syncing'
+    sync.status === 'vaultPending'
+      ? t(lang, 'syncWaitingForVault')
+      : sync.status === 'syncing'
       ? t(lang, 'syncing')
       : sync.status === 'error'
         ? t(lang, 'syncError')

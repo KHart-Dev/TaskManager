@@ -144,7 +144,10 @@ export function readBackup(parsed: Partial<Omit<AppData, 'version' | 'reminders'
       dataBase64: a.dataBase64,
       createdAt: typeof a.createdAt === 'string' ? a.createdAt : '',
     }));
-  const settings = { ...snapshot.settings };
+  // 初期版の Vault 連携で設定された停止フラグを、保存・復元時に除去する。
+  const { vaultLocalOnly: _legacyLocalOnly, ...settings } = snapshot.settings as AppData['settings'] & {
+    vaultLocalOnly?: boolean;
+  };
   if (typeof settings.autoReschedule !== 'boolean') settings.autoReschedule = true;
   if (settings.vaultTaskReceipts !== undefined) {
     settings.vaultTaskReceipts = Array.isArray(settings.vaultTaskReceipts)

@@ -153,8 +153,7 @@ export interface UserSettings {
   language: Language;
   /** 依存関係に基づく日程の自動再スケジュール。未設定（旧データ）はオン扱い。 */
   autoReschedule?: boolean;
-  /** Vault から取り込んだスナップショットは端末内に保持する。 */
-  vaultLocalOnly?: boolean;
+  /** Inbox の受領記録。端末内のファイルパスを含む。 */
   vaultTaskReceipts?: string[];
 }
 
