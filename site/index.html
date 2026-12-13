@@ -366,6 +366,174 @@
         .btn { flex: 1 1 100%; justify-content: center; }
         .board { grid-template-columns: 1fr; }
       }
+
+      /* なぜLatticeか: 連携フロー図 */
+      .why-lead { max-width: 46ch; }
+      .flow-diagram {
+        display: grid; grid-template-columns: 1fr 64px 1fr 64px 1.15fr;
+        align-items: stretch; gap: 0; margin: 34px 0 18px;
+      }
+      .flow-node {
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        overflow: hidden; display: flex; flex-direction: column;
+        transition: transform 300ms var(--ease), box-shadow 300ms var(--ease), border-color 300ms var(--ease);
+        animation: grow 620ms var(--ease) both;
+      }
+      .flow-node:nth-child(3) { animation-delay: 140ms; }
+      .flow-node:nth-child(5) { animation-delay: 280ms; border-color: var(--text); box-shadow: var(--shadow); }
+      .flow-node:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+      .flow-head {
+        display: flex; align-items: center; gap: 8px; padding: 11px 14px;
+        border-bottom: 1px solid var(--border); background: var(--bg-soft);
+        font-weight: 800; font-size: 14px;
+      }
+      .flow-head i { width: 9px; height: 9px; border-radius: 50%; background: var(--border); flex: none; }
+      .flow-head small { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 11px; }
+      .flow-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+      .flow-caption { padding: 0 16px 16px; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+      .flow-caption b { color: var(--text); }
+      .chat-bubble {
+        align-self: flex-start; max-width: 92%; background: var(--surface-2);
+        border-radius: 12px 12px 12px 3px; padding: 9px 12px; font-size: 13px; line-height: 1.6;
+        animation: flow 560ms var(--ease) 200ms both;
+      }
+      .chat-bubble.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-radius: 12px 12px 3px 12px; animation-delay: 340ms; }
+      .file-card {
+        border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px;
+        font-size: 13px; line-height: 1.6; background: var(--surface);
+        animation: grow 560ms var(--ease) 420ms both;
+        transition: transform 240ms var(--ease), border-color 240ms var(--ease);
+      }
+      .file-card:hover { transform: translateY(-2px) scale(1.015); border-color: var(--text); }
+      .file-card b { display: block; font-size: 13.5px; }
+      .file-card small { color: var(--muted); }
+      .file-card code { font-size: 11.5px; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+      .folder-tree { font-size: 13px; line-height: 1.9; }
+      .folder-tree div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: flow 520ms var(--ease) both; }
+      .folder-tree div:nth-child(2) { animation-delay: 90ms; } .folder-tree div:nth-child(3) { animation-delay: 180ms; }
+      .folder-tree div:nth-child(4) { animation-delay: 270ms; } .folder-tree div:nth-child(5) { animation-delay: 360ms; }
+      .folder-tree .d1 { margin-left: 20px; } .folder-tree .d2 { margin-left: 40px; }
+      .folder-tree .hl { background: var(--surface-2); border-radius: 5px; padding: 0 7px; font-weight: 700; }
+      .flow-arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 0 4px; }
+      .flow-arrow .lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.45; }
+      .flow-arrow .line { position: relative; width: 100%; height: 2px; background: var(--border); border-radius: 2px; }
+      .flow-arrow .line::after {
+        content: ""; position: absolute; right: -1px; top: 50%; width: 8px; height: 8px;
+        border-top: 2px solid var(--text); border-right: 2px solid var(--text);
+        transform: translateY(-50%) rotate(45deg);
+      }
+      .flow-arrow .dot {
+        position: absolute; left: 0; top: 50%; width: 7px; height: 7px; border-radius: 50%;
+        background: var(--text); transform: translateY(-50%);
+        animation: dot-travel 2.6s var(--ease) infinite;
+      }
+      .flow-arrow.both .line::before {
+        content: ""; position: absolute; left: -1px; top: 50%; width: 8px; height: 8px;
+        border-bottom: 2px solid var(--text); border-left: 2px solid var(--text);
+        transform: translateY(-50%) rotate(45deg);
+      }
+      @keyframes dot-travel {
+        0% { left: 0; opacity: 0; } 18% { opacity: 1; }
+        82% { opacity: 1; } 100% { left: calc(100% - 7px); opacity: 0; }
+      }
+      .idea-row { display: flex; gap: 10px; align-items: stretch; }
+      .idea-note {
+        flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px;
+        font-size: 13px; line-height: 1.6; animation: grow 560ms var(--ease) 520ms both;
+        transition: transform 240ms var(--ease), border-color 240ms var(--ease);
+      }
+      .idea-note:hover { transform: translateY(-2px); border-color: var(--text); }
+      .idea-note b { display: block; font-size: 13.5px; }
+      .idea-note small { color: var(--muted); }
+      .sync-badge {
+        display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+        background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 700;
+        padding: 3px 10px; border-radius: 999px; animation: chip-blink 3.2s var(--ease) infinite;
+      }
+
+      /* なぜLatticeか: 下段の図解 */
+      .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+      .why-card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 22px; transition: transform 300ms var(--ease), box-shadow 300ms var(--ease);
+      }
+      .why-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+      .why-card h3 { margin: 0 0 4px; font-size: 19px; }
+      .why-card > p { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+      .inbox-flow { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: center; }
+      .inbox-flow .flow-arrow { padding: 0 2px; }
+      .mini-col { background: var(--bg-soft); border-radius: 10px; padding: 10px; }
+      .mini-col h4 { margin: 2px 4px 10px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+      .mini-col h4 i { width: 8px; height: 8px; border-radius: 50%; background: var(--text); display: inline-block; }
+      .mini-col .card { margin-bottom: 0; }
+      .views-orbit { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+      .view-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+      .view-chips span {
+        border: 1px solid var(--border); background: var(--bg-soft); border-radius: 999px;
+        padding: 4px 13px; font-size: 12.5px; font-weight: 700;
+        transition: transform 220ms var(--ease), background 220ms var(--ease), color 220ms var(--ease);
+        animation: grow 520ms var(--ease) both;
+      }
+      .view-chips span:nth-child(2) { animation-delay: 80ms; } .view-chips span:nth-child(3) { animation-delay: 160ms; }
+      .view-chips span:nth-child(4) { animation-delay: 240ms; } .view-chips span:nth-child(5) { animation-delay: 320ms; }
+      .view-chips span:hover { transform: translateY(-2px) scale(1.05); background: var(--accent); color: var(--on-accent); }
+      .core-task {
+        width: min(320px, 100%); border: 1.5px solid var(--text); border-radius: 10px;
+        padding: 13px 16px; text-align: center; background: var(--surface);
+        animation: grow 600ms var(--ease) 200ms both, card-float 5s var(--ease) 1.4s infinite;
+      }
+      .core-task b { display: block; font-size: 15px; }
+      .core-task small { color: var(--muted); font-size: 12px; }
+      .orbit-lines { width: 70%; height: 22px; border-left: 2px dashed var(--border); border-right: 2px dashed var(--border); border-bottom: 2px dashed var(--border); border-radius: 0 0 14px 14px; }
+      .sync-strip {
+        margin-top: 18px; background: var(--bg-soft); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 20px 22px;
+        display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center;
+        transition: transform 300ms var(--ease), box-shadow 300ms var(--ease);
+      }
+      .sync-strip:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+      .sync-strip h3 { margin: 0 0 4px; font-size: 17px; }
+      .sync-strip p { margin: 0; color: var(--muted); font-size: 13.5px; }
+      .sync-nodes { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+      .sync-nodes .node { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 7px 11px; }
+      .sync-nodes .node.main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+      .sync-nodes .link { color: var(--muted); animation: chip-blink 2.8s var(--ease) infinite; }
+      .conflict-btns { display: flex; gap: 7px; margin-top: 10px; flex-wrap: wrap; }
+      .conflict-btns span { border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; transition: transform 200ms var(--ease), background 200ms var(--ease), color 200ms var(--ease); }
+      .conflict-btns span:hover { transform: translateY(-1px); background: var(--accent); color: var(--on-accent); }
+
+      .compare-details { margin-top: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+      .compare-details summary {
+        cursor: pointer; padding: 16px 20px; font-weight: 800; font-size: 15px; list-style: none;
+        display: flex; align-items: center; gap: 10px; transition: background 220ms var(--ease);
+      }
+      .compare-details summary::-webkit-details-marker { display: none; }
+      .compare-details summary::after { content: "＋"; margin-left: auto; color: var(--muted); transition: transform 260ms var(--ease); }
+      .compare-details[open] summary::after { transform: rotate(45deg); }
+      .compare-details summary:hover { background: var(--bg-soft); }
+      .compare-details .compare-wrap { border-top: 1px solid var(--border); border-radius: 0; }
+      .compare-details table.compare { border-radius: 0; }
+
+      @media (max-width: 880px) {
+        .why-grid { grid-template-columns: 1fr; }
+        .sync-strip { grid-template-columns: 1fr; }
+        .sync-nodes { flex-wrap: wrap; white-space: normal; }
+      }
+      @media (max-width: 720px) {
+        .flow-diagram { grid-template-columns: 1fr; gap: 0; }
+        .flow-arrow { padding: 10px 0; }
+        .flow-arrow .line { width: 2px; height: 38px; }
+        .flow-arrow .line::after { right: auto; left: 50%; top: auto; bottom: -1px; transform: translateX(-50%) rotate(135deg); }
+        .flow-arrow.both .line::before { left: 50%; top: -1px; transform: translateX(-50%) rotate(-45deg); }
+        .flow-arrow .dot { left: 50%; top: 0; transform: translateX(-50%); animation-name: dot-travel-v; }
+        .inbox-flow { grid-template-columns: 1fr; }
+        .inbox-flow .flow-arrow .line { height: 30px; }
+      }
+      @keyframes dot-travel-v {
+        0% { top: 0; opacity: 0; } 18% { opacity: 1; }
+        82% { opacity: 1; } 100% { top: calc(100% - 7px); opacity: 0; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
         *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
@@ -450,18 +618,93 @@
     <div class="wrap">
       <section id="why" class="reveal">
         <h2>なぜLatticeか</h2>
-        <p class="sub">有名ツールで足りる場面と、Latticeが効く場面は違います。</p>
-        <p class="sub">
-          チームのドキュメント共有ならNotion、シンプルなカンバンならTrello、ソフトウェアチームの課題管理ならLinear、MarkdownノートならObsidianが向いている場面があります。
-          Latticeは、個人開発者が「調べる、メモする、タスク化する、進める」を分断せずに回すための道具です。
-        </p>
-        <ul class="plain">
-          <li>Obsidian Vaultと自動で双方向同期し、アイデアハブのメモをMarkdownファイルとして扱えます。</li>
-          <li>AIエージェントがVaultへ書いた調査メモはアイデアハブへ取り込まれ、<code>Lattice/inbox/</code> へ置いたタスク依頼は指定プロジェクトのタスクになります。</li>
-          <li>Vault同期とアカウント同期を併用でき、競合時は黙って上書きせず、両版を比較して選べます。</li>
-          <li>全ビューが同一タスクデータを共有するため、ツリーで分解したタスクを、そのままカンバンやガントで扱えます。</li>
-          <li>ローカル保存が正本で、アカウント同期やAIプロバイダー接続は利用者が有効化した場合に限ります。APIキーはWindows資格情報マネージャーに保管され、バックアップには含まれません。</li>
-        </ul>
+        <p class="sub why-lead">有名ツールで足りる場面と、Latticeが効く場面は違います。Latticeは「調べる、メモする、タスク化する、進める」を分断せずに回すための道具です。</p>
+
+        <div class="flow-diagram">
+          <div class="flow-node">
+            <div class="flow-head"><i></i><i></i><i></i>AIエージェント<small>調査・提案</small></div>
+            <div class="flow-body">
+              <div class="chat-bubble me">アクションの気持ちよさ、調べて</div>
+              <div class="chat-bubble">原文6本から、ヒットストップとパリィが芯だと分かりました</div>
+              <div class="file-card"><b>📄 ゼンゼロのアクションの気持ちよさ.md</b><small>調査メモをMarkdownで保存</small></div>
+            </div>
+            <div class="flow-caption">チャットの結果を<b>転記しなくていい</b>。AIが書いたファイルが、そのまま入口になります。</div>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true"><span class="lbl">Vaultへ<br />書き込む</span><span class="line"><span class="dot"></span></span></div>
+
+          <div class="flow-node">
+            <div class="flow-head"><i></i><i></i><i></i>Obsidian Vault<small>手元のフォルダ</small></div>
+            <div class="flow-body">
+              <div class="folder-tree">
+                <div>📁 dev-vault</div>
+                <div class="d1">📁 Lattice</div>
+                <div class="d2"><span class="hl">📁 アイデアハブ</span></div>
+                <div class="d2"><span class="hl">📁 inbox</span></div>
+                <div class="d1">📄 技術調査.md</div>
+              </div>
+              <div class="file-card"><code>Lattice/inbox/</code><br /><small>タスク依頼ファイルの置き場所</small></div>
+            </div>
+            <div class="flow-caption">データの正本は<b>自分のPCのファイル</b>。いつでも開けて、Gitでも管理できます。</div>
+          </div>
+
+          <div class="flow-arrow both" aria-hidden="true"><span class="lbl">自動で<br />双方向同期</span><span class="line"><span class="dot"></span></span></div>
+
+          <div class="flow-node">
+            <div class="flow-head"><i></i><i></i><i></i>Lattice<small>アイデアハブ</small></div>
+            <div class="flow-body">
+              <span class="sync-badge">⇌ Vault 同期 · オン</span>
+              <div class="idea-row">
+                <div class="idea-note"><b>💡 ゼンゼロのアクションの気持ちよさ</b><small>ZERO DISTRICT ／ AIの調査メモ</small></div>
+              </div>
+              <div class="idea-row">
+                <div class="idea-note"><b>📌 プロジェクトに貼る</b><small>付箋として見出しへ</small></div>
+                <div class="idea-note"><b>✓ タスク化</b><small>関連タスクへリンク</small></div>
+              </div>
+            </div>
+            <div class="flow-caption">メモは<b>アイデアハブへ自動で取り込み</b>。Latticeで直せば、Vault側のファイルにも戻ります。</div>
+          </div>
+        </div>
+
+        <div class="why-grid">
+          <div class="why-card">
+            <h3>inboxに置くだけで、タスクになる。</h3>
+            <p>AIやスクリプトが依頼ファイルを置くと、指定プロジェクトへ自動で追加されます。</p>
+            <div class="inbox-flow">
+              <div class="file-card"><code>Lattice/inbox/</code><b>📄 確認用タスク.md</b><small>project: ZERO DISTRICT<br />status: todo</small></div>
+              <div class="flow-arrow" aria-hidden="true"><span class="line"><span class="dot"></span></span></div>
+              <div class="mini-col">
+                <h4><i></i>未着手</h4>
+                <div class="card"><b>調査メモを設計根拠へ反映するか検討</b><small>ZERO DISTRICT</small><br /><span class="tag dark">inboxから追加</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="why-card">
+            <h3>見方は5つ、データはひとつ。</h3>
+            <p>ビューごとに作り直しません。ツリーで分解したタスクが、そのままほかの見方にも出ます。</p>
+            <div class="views-orbit">
+              <div class="view-chips"><span>カンバン</span><span>ツリー</span><span>テーブル</span><span>ガント</span><span>カレンダー</span></div>
+              <div class="orbit-lines" aria-hidden="true"></div>
+              <div class="core-task"><b>エディタUI改善</b><small>同じタスクを、好きな見方で</small><div class="bar"><i style="width:65%"></i></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sync-strip">
+          <div>
+            <h3>手元が正本。同期は、選んで併用。</h3>
+            <p>ローカル保存が基本で、アカウント同期とVault同期は同時に使えます。競合したら黙って上書きせず、両版を比べて選べます。APIキーはWindows資格情報マネージャーに保管され、バックアップには含まれません。</p>
+            <div class="conflict-btns"><span>Latticeを採用</span><span>Vaultを採用</span></div>
+          </div>
+          <div></div>
+          <div class="sync-nodes" aria-hidden="true">
+            <span class="node main">💻 このPC</span><span class="link">⇌</span><span class="node">📁 Vault</span><span class="link">⇌</span><span class="node">☁ アカウント</span>
+          </div>
+        </div>
+
+        <details class="compare-details">
+          <summary>ほかのツールとの使い分けを見る</summary>
         <div class="compare-wrap">
           <table class="compare">
             <tr><th>観点</th><th>一般的な使い分け</th><th>Lattice</th></tr>
@@ -473,6 +716,7 @@
             <tr><th>競合時</th><td>サービス側の解決に委ねる場合がある</td><td>Vault競合は両版を比較して利用者が選択</td></tr>
           </table>
         </div>
+        </details>
       </section>
 
       <section id="views" class="reveal">
