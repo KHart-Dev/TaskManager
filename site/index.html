@@ -266,6 +266,11 @@
       th { background: var(--bg-soft); white-space: nowrap; width: 170px; }
       ul.plain { padding-left: 22px; color: var(--muted); }
       ul.plain li { margin: 7px 0; }
+      .compare-wrap { overflow-x: auto; border-radius: var(--radius); }
+      table.compare { min-width: 760px; }
+      table.compare th { width: auto; white-space: normal; }
+      table.compare td { color: var(--muted); }
+      table.compare td:last-child { color: var(--text); }
       .cta { margin-top: 88px; text-align: center; background: var(--accent); color: var(--on-accent); border-radius: 18px; padding: 56px 24px; }
       .cta h2 { margin-bottom: 10px; }
       .cta p { opacity: 0.75; margin: 0 0 26px; }
@@ -388,9 +393,9 @@
       <span class="badge"><span class="dot"></span>最新版 v0.1.6 ・ アプリ内アップデート対応</span>
       <h1>個人開発のすべてを、<br />ひとつのワークスペースに。</h1>
       <p class="lead">
-        Latticeは個人開発者向けのタスク・プロジェクト・ナレッジ管理アプリ。
-        カンバン・ツリー・テーブル・ガント・カレンダーの全ビューが同じタスクデータを共有し、
-        情報収集から計画、実装、進捗管理までを一元化します。
+        Latticeは、個人開発者のタスク・プロジェクト・ナレッジをひとつにまとめる管理アプリ。
+        Obsidian VaultやAIエージェントとファイルでつながり、調べた知見やタスク依頼をそのまま作業へ取り込めます。
+        データの正本は手元に置き、カンバン・ツリー・テーブル・ガント・カレンダーはすべて同じタスクを表示します。
       </p>
       <div class="actions">
         <a class="btn" href="https://github.com/KHart-Dev/TaskManager/releases/latest/download/Lattice_0.1.6_x64-setup.exe">⬇ Windows版 v0.1.6 をダウンロード</a>
@@ -443,6 +448,33 @@
     </div>
 
     <div class="wrap">
+      <section id="why" class="reveal">
+        <h2>なぜLatticeか</h2>
+        <p class="sub">有名ツールで足りる場面と、Latticeが効く場面は違います。</p>
+        <p class="sub">
+          チームのドキュメント共有ならNotion、シンプルなカンバンならTrello、ソフトウェアチームの課題管理ならLinear、MarkdownノートならObsidianが向いている場面があります。
+          Latticeは、個人開発者が「調べる、メモする、タスク化する、進める」を分断せずに回すための道具です。
+        </p>
+        <ul class="plain">
+          <li>Obsidian Vaultと自動で双方向同期し、アイデアハブのメモをMarkdownファイルとして扱えます。</li>
+          <li>AIエージェントがVaultへ書いた調査メモはアイデアハブへ取り込まれ、<code>Lattice/inbox/</code> へ置いたタスク依頼は指定プロジェクトのタスクになります。</li>
+          <li>Vault同期とアカウント同期を併用でき、競合時は黙って上書きせず、両版を比較して選べます。</li>
+          <li>全ビューが同一タスクデータを共有するため、ツリーで分解したタスクを、そのままカンバンやガントで扱えます。</li>
+          <li>ローカル保存が正本で、アカウント同期やAIプロバイダー接続は利用者が有効化した場合に限ります。APIキーはWindows資格情報マネージャーに保管され、バックアップには含まれません。</li>
+        </ul>
+        <div class="compare-wrap">
+          <table class="compare">
+            <tr><th>観点</th><th>一般的な使い分け</th><th>Lattice</th></tr>
+            <tr><th>中心にあるもの</th><td>ドキュメント、カンバン、課題、ノートのいずれか</td><td>タスク、プロジェクト、ナレッジを個人開発の流れで接続</td></tr>
+            <tr><th>Obsidianとの関係</th><td>別アプリとして併用、または手動で往復</td><td>Vaultフォルダを監視し、アイデアハブと自動で双方向同期</td></tr>
+            <tr><th>AIエージェントとの関係</th><td>チャット結果を人間が転記</td><td>Vault経由で調査メモを取り込み、inboxからタスク依頼を受け付け</td></tr>
+            <tr><th>ビュー</th><td>ツールごとに得意な表示へ寄る</td><td>カンバン／ツリー／テーブル／ガント／カレンダーが同一データ</td></tr>
+            <tr><th>データの置き場所</th><td>クラウド前提のサービスも多い</td><td>ローカル保存が正本、アカウント同期は任意で併用可能</td></tr>
+            <tr><th>競合時</th><td>サービス側の解決に委ねる場合がある</td><td>Vault競合は両版を比較して利用者が選択</td></tr>
+          </table>
+        </div>
+      </section>
+
       <section id="views" class="reveal">
         <h2>同じタスクを、好きな見方で。</h2>
         <p class="sub">ビューごとにデータを作り直す必要はありません。ツリーで分解し、タイムラインで日程を見渡す。すべて同じタスクです。</p>
@@ -494,6 +526,12 @@
         <h2>主な機能</h2>
         <p class="sub">Quire・Notion・Linear・Trello・Obsidianの長所を、個人開発者のワークフローに合わせて組み合わせました。</p>
         <ul class="features">
+          <li><div class="ic">⇌</div><strong>Obsidian Vault自動同期</strong><span>Windows版でVaultフォルダを選ぶと、アイデアハブのメモがMarkdownファイルと自動で双方向同期されます。</span></li>
+          <li><div class="ic">✦</div><strong>AIエージェント連携</strong><span>AIがVaultへ書いた調査知見をアイデアハブへ取り込み、<code>Lattice/inbox/</code> のタスク依頼を指定プロジェクトへ追加できます。</span></li>
+          <li><div class="ic">⇄</div><strong>同期の併用</strong><span>Vault同期とアカウント同期を同時に使えます。競合やエラーがある間はアカウント同期が待機し、解決後に再開します。</span></li>
+          <li><div class="ic">⌂</div><strong>ローカルファースト</strong><span>Windows版はPC内のSQLiteへ保存。同期やAI接続は任意で、APIキーはWindows資格情報マネージャーに保管されます。</span></li>
+          <li><div class="ic">⌘</div><strong>コマンドパレット</strong><span>Ctrl+Kからビュー切替、プロジェクト移動、タスク検索、新規追加をキーボード中心で実行できます。</span></li>
+          <li><div class="ic">▤</div><strong>プロジェクト見出しと付箋</strong><span>説明、参考リンク、アイデアハブのメモをプロジェクト画面の上部へ貼り、文脈を見失わずに作業できます。</span></li>
           <li><div class="ic">▦</div><strong>5つのビュー</strong><span>カンバン／ツリー／テーブル／ガント／カレンダー。全ビューが同一データを共有し、ドラッグ＆ドロップや列ソートに対応。</span></li>
           <li><div class="ic">≣</div><strong>多階層サブタスク</strong><span>タスクを何階層でも分解でき、親子の循環参照は防止されます。カスタムステータス・優先度・タグ・見積もり・進捗も管理可能。</span></li>
           <li><div class="ic">⇄</div><strong>依存関係と自動再スケジュール</strong><span>先行・後続タスクの依存を設定でき、先行タスクの日程変更は後続へ自動で伝播します（オン/オフ可）。</span></li>
@@ -561,6 +599,9 @@
         <h2>既知の制約</h2>
         <p class="sub">正直にお伝えします。</p>
         <ul class="plain">
+          <li>Vault自動同期はWindowsデスクトップ版のみです。</li>
+          <li>削除は同期先へ伝播しません。</li>
+          <li>Vault側に競合やエラーが残っている間、アカウント同期は待機します。</li>
           <li>アプリ完全終了中の定刻通知は対象外です（起動中の通知と、再起動時の不在分復元に対応）。</li>
           <li>添付ファイルの上限は1ファイル5MB・合計20MBです。</li>
           <li>Markdown変換は参照リンクなど一部記法が未対応です。</li>
